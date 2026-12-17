@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // v6 resolves its worker next to the bundle by default; let Vite emit it as an asset instead.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 maplibregl.setWorkerUrl(new URL(workerUrl, import.meta.url).href);
-import { RAMP, NA_FILL, WATER, METRIC, munValue, bgyValue, scaleFor, flagsFor, esc, dataUrl } from "./data.js";
+import { RAMP, NA_FILL, WATER, METRIC, munValue, bgyValue, scaleFor, flagsFor, esc, dataUrl, DEFAULT_METRIC } from "./data.js";
 import { createLabels } from "./labels.js";
 import { freePad, uiRects } from "./layout.js";
 
@@ -175,7 +175,7 @@ export function createMap(container, { provinceLines, flat = false }) {
     const { mun, bgy, munPts, bgyPts, muns } = model;
     for (const [id, d] of Object.entries({ world: model.world, context: model.context, borders: model.borders, graticule: model.graticule, mun, bgy })) map.getSource(id).setData(d);
     Object.assign(state, {
-      metric: "farmers",
+      metric: DEFAULT_METRIC,
       scope: "local",
       sel: null,
       selBgy: null,
@@ -513,6 +513,14 @@ export function createMap(container, { provinceLines, flat = false }) {
         } else {
           val = esc(phone || tight ? mt.fmtShort(v) : mt.fmtLabel ? mt.fmtLabel(v) : mt.fmtShort(v));
           pri = 200 + (v / (state.scaleInfo?.max || 1)) * 700;
+        }
+        // on a phone the fill and the dot already say the status: the label is the dot and the
+        // short name, so twelve of them fit beside their places instead of on long leaders
+        if (cat && (phone || tight) && !isSel) {
+          // critical places always carry their name (the question the map answers first); the
+          // rest keep theirs only where it fits close by: their status is in the fill either way
+          list.push({ id: `m${m.psgc}`, kind: "mun", lngLat: munPoint.get(m.psgc), priority: pri, droppable: m.waterKey !== "critical", maxLeader: 40, cls: `${cls} lb--tight lb--dot`, markBox: null, html: `<span class="lb__v">${statusIcon(m.waterKey)}</span><span class="lb__n">${esc(abbrev(m.name))}</span>` });
+          continue;
         }
         list.push({
           id: `m${m.psgc}`, kind: "mun", lngLat: munPoint.get(m.psgc), priority: pri + (isSel ? 5000 : 0), cls: cls + (tight ? " lb--tight" : ""),

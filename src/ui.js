@@ -293,7 +293,6 @@ export function createUI(model, app) {
     const cnt = (m, t) => m.needs.filter((n) => n.themes.includes(t)).length;
     const usedThemes = themes.filter((t) => muns.some((m) => (m.needs ?? []).some((n) => n.themes.includes(t.id))));
     const maxCnt = Math.max(...matrixRows.flatMap((m) => usedThemes.map((t) => cnt(m, t.id))));
-    const topFarm = muns.slice().sort((a, b) => (b.metrics.farmers ?? 0) - (a.metrics.farmers ?? 0))[0];
     const valueBy = muns.filter((m) => m.metrics.value != null);
 
     body.innerHTML = `
@@ -301,7 +300,13 @@ export function createUI(model, app) {
       <p class="p-sit" aria-hidden="true">${esc(data.meta.generalSituation.replace(/^Experience/, "Experiencing"))}</p>
       <h2 class="p-title" id="panel-title" tabindex="-1">Camarines <em>Norte</em></h2>
       <div class="p-sub"><span>${esc(data.meta.region)}</span><span>as of ${esc(fmt.date(data.meta.asOf))}</span></div>
-      <p class="p-lede">Every one of the ${N} municipalities reports farmers and fisherfolk hit by the drought, <b>${fmt.int(totals.farmers)}</b> in all; ${esc(topFarm.name)} counts the most. <b>${totals.critical}</b> report critical water sources, and ${valueBy.length} put a value on crop and fishery losses: <b>${fmt.pesoShort(totals.value)}</b>.</p>
+      <p class="p-lede">${(() => {
+        // water leads: in a drought it is the first question
+        const by = (k) => muns.filter((m) => m.waterKey === k);
+        const crit = by("critical"), below = by("below"), normal = by("normal"), none = by("none");
+        const list = (a) => a.map((m) => esc(m.name)).join(", ").replace(/, ([^,]*)$/, " and $1");
+        return `<b>${crit.length} of ${N}</b> municipalities report <b>critical</b> water sources: ${list(crit)}. ${below.length} more are below normal${normal.length ? `, ${normal.length === 1 ? `only ${esc(normal[0].name)} reports` : `${normal.length} report`} normal` : ""}${none.length ? `, and ${none.length} gave no status` : ""}.`;
+      })()} Every municipality reports farmers and fisherfolk hit, <b>${fmt.int(totals.farmers)}</b> in all; ${valueBy.length} put a value on crop and fishery losses: <b>${fmt.pesoShort(totals.value)}</b>.</p>
       <div class="p-sec"><div class="banner"><b>Province-wide State of Calamity.</b> ${esc(decl.value)} ${cellChip(decl.src, true)}</div></div>
 
       <section class="p-sec only-compact" aria-label="Ranking">${sec("Ranked", esc(METRIC[metric].short))}${rankList(metric)}</section>
@@ -397,7 +402,7 @@ export function createUI(model, app) {
       ${m.actions?.filter(Boolean).length ? `<section class="p-sec">${sec("Actions taken")}<ul class="timeline">
         ${m.actions.filter(Boolean).map((a) => `<li>${esc(a.value)}</li>`).join("")}</ul></section>` : ""}
 
-      <section class="p-sec">${sec("Needs from the region", `${m.needs?.length ?? 0} items`)}${needsList(m.needs)}</section>
+      <section class="p-sec">${sec("Requests to the region", `${m.needs?.length ?? 0} line${m.needs?.length === 1 ? "" : "s"}`)}${needsList(m.needs)}</section>
 
       <section class="p-sec">${sec("Barangays", `${m.barangays.length} listed`)}
         ${cols.length ? `<table class="btable"><caption class="sr-only">Barangays of ${esc(m.name)}; select a name to show it on the map</caption><thead><tr>${sortTh("name", "Barangay", false)}${cols.map((c) => sortTh(c, colLabel[c], true)).join("")}</tr></thead>

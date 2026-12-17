@@ -34,7 +34,11 @@ export function createLabels(map, { obstacles }) {
         it.el.style.visibility = "hidden";
         layer.appendChild(it.el);
         items.set(spec.id, it);
-      } else Object.assign(it, spec);
+      } else {
+        Object.assign(it, spec);
+        // optional settings a new spec leaves out must not linger from the last one
+        for (const k of ["droppable", "maxLeader", "markBox", "minZoom", "cls"]) if (!(k in spec)) delete it[k];
+      }
       if (it.el.dataset.html !== spec.html || it.el.dataset.cls !== spec.cls) {
         it.el.className = `lb lb--${spec.kind} ${spec.cls ?? ""}`;
         it.el.innerHTML = spec.html;
@@ -150,9 +154,9 @@ export function createLabels(map, { obstacles }) {
       bestCost = bestHit;
       if (bestCost > 0 && it.droppable) { out.push([it, null]); continue; }
       // a neighbour's name only helps beside its place: one that would need a long leader is left out
-      if (it.droppable && it.kind === "quiet" && best) {
+      if (it.droppable && (it.kind === "quiet" || it.maxLeader) && best) {
         const sg = leaderOf(p, best.box);
-        if (Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 44) { out.push([it, null]); continue; }
+        if (Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > (it.maxLeader ?? 44)) { out.push([it, null]); continue; }
       }
       it.prev = best.k;
       placed.push(best.box);
@@ -178,7 +182,10 @@ export function createLabels(map, { obstacles }) {
           svg.appendChild(it.line);
         }
         it.line.setAttribute("class", `leader leader--${it.kind}`);
-        it.line.setAttribute("d", `M${p.x.toFixed(1)},${p.y.toFixed(1)}L${cx.toFixed(1)},${cy.toFixed(1)}`);
+        // a data label's leader ends in a dot on its place, so a label set off to the side
+        // still reads as belonging there and not to the neighbour it happens to sit beside
+        const dot = it.kind === "mun" || it.kind === "bgy" ? `M${(p.x - 2).toFixed(1)},${p.y.toFixed(1)}a2,2 0 1,0 4,0a2,2 0 1,0 -4,0` : "";
+        it.line.setAttribute("d", `M${p.x.toFixed(1)},${p.y.toFixed(1)}L${cx.toFixed(1)},${cy.toFixed(1)}${dot}`);
         it.line.style.display = "";
       } else if (it.line) it.line.style.display = "none";
     }

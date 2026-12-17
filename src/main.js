@@ -1,6 +1,6 @@
 import "./fonts.css";
 import "./style.css";
-import { loadAll, METRIC, METRICS, WATER, munValue, fmt } from "./data.js";
+import { loadAll, METRIC, METRICS, WATER, munValue, fmt, DEFAULT_METRIC } from "./data.js";
 import { createUI } from "./ui.js";
 import { createStory } from "./story.js";
 
@@ -146,7 +146,7 @@ try {
 // ------------------------------------------------------------------ app state
 // The app object is the single place state changes go through.
 const app = {
-  state: { metric: "farmers", sel: null, selBgy: null, scope: "local", flat: phone() },
+  state: { metric: DEFAULT_METRIC, sel: null, selBgy: null, scope: "local", flat: phone() },
   map: null,
   ui: null,
   story: null,
@@ -246,7 +246,7 @@ app.setFlat(app.state.flat);
 // Opening a place adds a history entry (Back returns to where you were); changing the measure does not.
 function hashFor(s) {
   const q = new URLSearchParams();
-  if (s.metric !== "farmers") q.set("m", s.metric);
+  if (s.metric !== DEFAULT_METRIC) q.set("m", s.metric);
   if (s.selBgy?.psgc) q.set("b", s.selBgy.psgc);
   return `#/${s.sel ? s.sel.id : ""}${q.toString() ? "?" + q : ""}`;
 }
@@ -255,7 +255,7 @@ const BASE_TITLE = "Tagtuyot · El Niño 2026 in Camarines Norte";
 function updateTitle() {
   if (app.story?.active) return; // the briefing titles its own chapters
   const s = app.state, mt = METRIC[s.metric];
-  document.title = s.sel ? `${s.selBgy ? `${s.selBgy.name}, ` : ""}${s.sel.name} · ${mt.label} · Tagtuyot` : s.metric !== "farmers" ? `${mt.label} · ${BASE_TITLE}` : BASE_TITLE;
+  document.title = s.sel ? `${s.selBgy ? `${s.selBgy.name}, ` : ""}${s.sel.name} · ${mt.label} · Tagtuyot` : s.metric !== DEFAULT_METRIC ? `${mt.label} · ${BASE_TITLE}` : BASE_TITLE;
 }
 function writeHash({ push = false } = {}) {
   updateTitle();
@@ -277,7 +277,7 @@ function applyHash() {
   if (bm) return app.story.start(Math.max(0, (+bm[1] || 1) - 1), { fromUrl: true });
   if (app.story.active) app.story.stop({ fromUrl: true });
   const h = readHash();
-  if ((h.metric ?? "farmers") !== app.state.metric) app.setMetric(h.metric ?? "farmers", { silent: true });
+  if ((h.metric ?? DEFAULT_METRIC) !== app.state.metric) app.setMetric(h.metric ?? DEFAULT_METRIC, { silent: true });
   if (h.bgy) { if (h.bgy !== app.state.selBgy) app.selectBgy(h.bgy, { silent: true }); }
   else if (h.mun !== app.state.sel || app.state.selBgy) {
     if (app.state.selBgy && h.mun === app.state.sel) { app.state.selBgy = null; app.map.selectBgy(null); app.ui.renderPanel(); app.map.flyToMun(h.mun); }

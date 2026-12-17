@@ -3,7 +3,7 @@
 // the same proportional circles in the same five classes, the same water-status fill, the same
 // labels (placed by the same engine) and the same clicks. Only the columns and the satellite and
 // relief layers are missing.
-import { RAMP, WATER, METRIC, NA_FILL, munValue, bgyValue, scaleFor, flagsFor, esc } from "./data.js";
+import { RAMP, WATER, METRIC, NA_FILL, munValue, bgyValue, scaleFor, flagsFor, esc, DEFAULT_METRIC } from "./data.js";
 import { createLabels } from "./labels.js";
 import { freePad, uiRects } from "./layout.js";
 
@@ -31,7 +31,7 @@ function pathOf(geom) {
 }
 
 export function createFlatMap(container, model, { hover, click, view: onView }) {
-  const state = { metric: "farmers", sel: null, selBgy: null, scope: "local", flat: true, view: null };
+  const state = { metric: DEFAULT_METRIC, sel: null, selBgy: null, scope: "local", flat: true, view: null };
   const svg = el("svg", { class: "flatmap", "aria-hidden": "true", preserveAspectRatio: "none" });
   container.appendChild(svg);
   const defs = el("defs", {}, svg);

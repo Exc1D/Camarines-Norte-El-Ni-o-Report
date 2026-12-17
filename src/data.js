@@ -153,12 +153,14 @@ const I = {
 };
 export const icon = (k) => `<svg viewBox="0 0 24 24">${I[k]}</svg>`;
 
+// Water status leads: in a drought it is the first question, so it opens the atlas and is key 1.
+export const DEFAULT_METRIC = "water";
 export const METRICS = [
-  { id: "farmers", key: "1", label: "Farmers & fisherfolk", short: "Farmers & fisherfolk affected", icon: "farmers", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "farmers" },
-  { id: "individuals", key: "2", label: "People affected", short: "Individuals affected", icon: "people", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "individuals" },
-  { id: "families", key: "3", label: "Families affected", short: "Families / households affected", icon: "family", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "families" },
-  { id: "cases", key: "4", label: "Illness cases", short: "El Niño-related illness cases", icon: "health", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "cases" },
-  { id: "water", key: "5", label: "Water sources", short: "Status of water sources", icon: "water", categorical: true, bgy: "water" },
+  { id: "water", key: "1", label: "Water sources", short: "Status of water sources", icon: "water", categorical: true, bgy: "water" },
+  { id: "farmers", key: "2", label: "Farmers & fisherfolk", short: "Farmers & fisherfolk affected", icon: "farmers", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "farmers" },
+  { id: "individuals", key: "3", label: "People affected", short: "Individuals affected", icon: "people", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "individuals" },
+  { id: "families", key: "4", label: "Families affected", short: "Families / households affected", icon: "family", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "families" },
+  { id: "cases", key: "5", label: "Illness cases", short: "El Niño-related illness cases", icon: "health", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "cases" },
   { id: "value", key: "6", label: "Crop value lost", short: "Value of agricultural & fishery losses", icon: "value", fmt: fmt.peso, fmtShort: fmt.pesoShort },
   { id: "area", key: "7", label: "Farmland affected", short: "Agricultural area affected (ha)", icon: "area", fmt: fmt.ha, fmtShort: (v) => (v == null ? "—" : `${fmt.compact(v)} ha`), fmtLabel: fmt.ha, bgy: "partialHa" },
   { id: "needs", key: "8", label: "Requests listed", short: "Request lines sent to the region (a count of lines, not of need)", icon: "needs", fmt: (v) => (v == null ? "—" : `${v} line${v === 1 ? "" : "s"}`), fmtShort: (v) => (v == null ? "—" : String(v)) },

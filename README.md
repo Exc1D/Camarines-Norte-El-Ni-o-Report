@@ -43,7 +43,8 @@ or `Space` skips it.
 
 ## What you can do
 
-- **Eight metrics**: farmers & fisherfolk, people, families, illness cases, water-source status,
+- **Eight metrics**, led by **water-source status**, the first question in a drought: the atlas
+  opens on it, and it is key `1`. Then farmers & fisherfolk, people, families, illness cases,
   crop value lost, farmland affected, request lines (a count of lines in the sheet, not a measure of need). Use keys `1`–`8` or the index on the left,
   which shows each province-wide figure and how many of the 12 LGUs reported it.
 - **Drill down** from province → municipality → barangay. Every municipality reported in the sheet
@@ -55,7 +56,7 @@ or `Space` skips it.
   the sheet's own spellings ("Sta Rosa Norte", "Kanluran").
 - **Table view** (`T`) with **CSV / JSON download** of the cleaned data. The CSV keeps each
   figure's source cell and keeps municipal area affected apart from barangay partial damage.
-- **Shareable links**: the URL keeps the view, e.g. `#/jose-panganiban?m=cases`.
+- **Shareable links**: the URL keeps the view, e.g. `#/jose-panganiban?m=cases` (an address without `m=` shows water sources).
 - `←`/`→` steps through municipalities, `Esc` backs out, and the 2D/3D, relief and satellite
   toggles are on the map.
 - **Back and Forward work**: opening a place adds a history entry; changing the measure does not.
