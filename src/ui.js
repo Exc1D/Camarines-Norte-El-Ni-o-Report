@@ -75,25 +75,62 @@ export function createUI(model, app) {
   }).join("");
   // how many measures sit below the fold of the list (short screens), shown on its lower edge
   const more = $("#rail-more");
+  // A short list always shows whole rows. Rows differ in height, so whichever row the view
+  // starts on, the list is cut at the last row that fits whole and the band below takes up the
+  // rest: the key under it never moves. The band says how many measures are below, or, at the
+  // end of the list, offers the way back up.
+  let availH = 0;
+  const rowEdges = () => [...rail.children].map((b) => { const t = b.offsetTop - rail.offsetTop; return [t, t + b.offsetHeight]; });
+  const scrollRail = (top, smooth) => rail.scrollTo({ top, behavior: smooth && !reduceMotion ? "smooth" : "auto" });
+  const isStrip = () => getComputedStyle(rail).display === "flex";
   function railMore() {
-    const lr = rail.getBoundingClientRect();
-    const hidden = [...rail.children].filter((b) => b.getBoundingClientRect().bottom > lr.bottom + 4).length;
-    more.hidden = !hidden || getComputedStyle(rail).display === "flex";
-    more.firstElementChild.textContent = `↓ ${hidden} more`;
+    if (isStrip() || !availH) { more.hidden = true; return; }
+    const end = rail.scrollTop + rail.clientHeight;
+    const below = rowEdges().filter(([, b]) => b > end + 1).length;
+    more.hidden = !below && rail.scrollTop < 2;
+    more.firstElementChild.textContent = below ? `Scroll for ${below} more ↓` : "↑ Back to top";
   }
-  // a short list ends on a whole row: its height is trimmed to the last row that fits entirely
-  function railFit() {
-    rail.style.maxHeight = "";
-    if (getComputedStyle(rail).display === "flex") return railMore();
-    more.hidden = rail.scrollHeight <= rail.clientHeight + 4;
-    if (!more.hidden) {
-      const avail = rail.clientHeight, top0 = rail.offsetTop;
-      const fits = [...rail.children].map((b) => b.offsetTop - top0 + b.offsetHeight).filter((y) => y <= avail + 1);
-      if (fits.length) rail.style.maxHeight = `${fits.at(-1)}px`;
-    }
+  function settle() {
+    if (isStrip() || !availH) return railMore();
+    const rows = rowEdges(), st = rail.scrollTop;
+    let i = rows.findIndex(([, b]) => b > st + 1);
+    if (i < 0) i = rows.length - 1;
+    if (st - rows[i][0] > (rows[i][1] - rows[i][0]) / 2 && i < rows.length - 1) i++; // snap to the nearer row edge
+    const t0 = rows[i][0];
+    let h = 0;
+    for (let k = i; k < rows.length && rows[k][1] - t0 <= availH + 1; k++) h = rows[k][1] - t0;
+    rail.style.maxHeight = `${h}px`;
+    more.style.minHeight = `${22 + Math.max(0, availH - h)}px`; // its own line plus the room the cut row leaves
+    if (Math.abs(rail.scrollTop - t0) > 1) rail.scrollTop = t0;
     railMore();
   }
-  rail.addEventListener("scroll", railMore, { passive: true });
+  function railFit() {
+    rail.style.maxHeight = "";
+    more.style.minHeight = "";
+    if (isStrip()) { availH = 0; return railMore(); }
+    more.hidden = false; // measure the room the list has with its band in place
+    availH = rail.scrollHeight > rail.clientHeight + 4 ? rail.clientHeight : 0;
+    if (!availH) return railMore();
+    revealActive(false);
+    settle();
+  }
+  // scroll just far enough to show the measure in force whole, starting on a row edge
+  function revealActive(smooth) {
+    if (isStrip() || !availH) return;
+    const rows = rowEdges(), i = [...rail.children].findIndex((b) => b.classList.contains("is-active"));
+    if (i < 0) return;
+    const [top, bottom] = rows[i];
+    if (top >= rail.scrollTop - 1 && bottom <= rail.scrollTop + rail.clientHeight + 1) return;
+    scrollRail(rows.map(([t]) => t).find((t) => bottom - t <= availH + 1 && t <= top) ?? top, smooth);
+  }
+  let settleT;
+  rail.addEventListener("scroll", () => { railMore(); clearTimeout(settleT); settleT = setTimeout(settle, 140); }, { passive: true });
+  // the band also works as a button for a mouse: on to the next hidden row, or back to the top
+  more.addEventListener("click", () => {
+    const rows = rowEdges(), end = rail.scrollTop + rail.clientHeight, next = rows.find(([, b]) => b > end + 1);
+    if (!next) return scrollRail(0, true);
+    scrollRail(rows.map(([t]) => t).find((t) => t > rail.scrollTop && next[1] - t <= availH + 1) ?? next[0], true);
+  });
   addEventListener("resize", () => requestAnimationFrame(railFit));
   requestAnimationFrame(railFit);
   // the key below the list changes height with the measure and the size key; the list refits
@@ -201,12 +238,15 @@ export function createUI(model, app) {
       let k = 1;
       if (sizes[0].px > 84) k = 84 / sizes[0].px;
       const H = sizes[0].px * k + 16, cw = Math.max(7, Math.min(16, sizes[0].w * k || 10));
+      // columns sit far enough apart that their values never run together ("1,000 ha600 ha")
+      const labW = Math.max(...vals.map((v) => fmtB(v).length)) * 6.4;
+      const gapX = Math.max(46, Math.ceil(labW + 12)), x0 = Math.max(6, labW / 2 - cw / 2 + 1), svgW = Math.ceil(x0 + 2 * gapX + cw / 2 + Math.max(cw / 2, labW / 2) + 2);
       const cols = sizes.map((s, i) => {
-        const h = Math.max(1, s.px * k), x = 6 + i * 46;
+        const h = Math.max(1, s.px * k), x = x0 + i * gapX;
         return `<rect x="${x}" y="${(H - 14 - h).toFixed(1)}" width="${cw}" height="${h.toFixed(1)}" fill="${RAMP[[4, 2, 0][i]]}" stroke="#17130f" stroke-width="0.8"/>
           <text x="${x + cw / 2}" y="${H - 2}" text-anchor="middle">${esc(fmtB(vals[i]))}</text>`;
       }).join("");
-      box.innerHTML = `<svg width="${6 + 3 * 46}" height="${H.toFixed(0)}" viewBox="0 0 ${6 + 3 * 46} ${H.toFixed(0)}">${cols}</svg><span>${k < 1 ? "Scaled to fit; the ratios hold." : "As tall as at the map’s centre."} Nearer columns look taller.</span>`;
+      box.innerHTML = `<svg width="${svgW}" height="${H.toFixed(0)}" viewBox="0 0 ${svgW} ${H.toFixed(0)}">${cols}</svg><span>${k < 1 ? "Scaled to fit; the ratios hold." : "As tall as at the map’s centre."} Nearer columns look taller.</span>`;
     }
   }
   $("#legend").addEventListener("click", (e) => {
@@ -910,12 +950,9 @@ export function createUI(model, app) {
         if (on && rail.scrollWidth > rail.clientWidth + 4) {
           const x = b.offsetLeft - rail.clientWidth / 2 + b.offsetWidth / 2;
           rail.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? "auto" : "smooth" });
-        } else if (on && rail.scrollHeight > rail.clientHeight + 4) {
-          const top = b.offsetTop - rail.offsetTop, bottom = top + b.offsetHeight;
-          if (top < rail.scrollTop) rail.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
-          else if (bottom > rail.scrollTop + rail.clientHeight) rail.scrollTo({ top: bottom - rail.clientHeight, behavior: reduceMotion ? "auto" : "smooth" });
         }
       });
+      revealActive(true);
     },
     refreshLegend() { renderLegend(app.state.metric); railFit(); },
     refreshSelection() {
