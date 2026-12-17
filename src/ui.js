@@ -1,4 +1,4 @@
-import { METRICS, METRIC, WATER, RAMP, fmt, esc, waterPill, munValue, bgyValue, hasBgyData, scaleFor, flagsFor } from "./data.js";
+import { METRICS, METRIC, WATER, RAMP, fmt, esc, waterPill, munValue, bgyValue, hasBgyData, scaleFor, flagsFor, sic } from "./data.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -45,20 +45,43 @@ export function createUI(model, app) {
     farmers: { v: fmt.int(totals.farmers) },
     individuals: { v: fmt.int(totals.individuals) },
     families: { v: fmt.int(totals.families) },
-    cases: { v: fmt.int(totals.cases) },
+    // illness totals mix diseases and reporting periods: say so where the number is
+    cases: { v: fmt.int(totals.cases), u: `sum of ${rep.cases} of ${N} LGUs · ${fmt.int(muns.reduce((s, m) => s + (m.health?.items ?? []).filter((x) => /dengue/i.test(x.illness)).reduce((a, x) => a + (x.cases ?? 0), 0), 0))} dengue · periods differ` },
     water: { v: String(totals.critical), small: ` of ${N}`, u: "LGUs report critical water sources" },
     value: { v: fmt.pesoShort(totals.value) },
     area: { v: fmt.int(totals.area), small: " ha" },
-    needs: { v: String(totals.needsItems), small: " items", u: `requested by ${rep.needs} of ${N} LGUs` },
+    needs: { v: String(totals.needsItems), small: " lines", u: `lines from ${rep.needs} of ${N} LGUs · not a measure of need` },
   };
-  const unit = (id) => IX[id].u ?? (rep[id] === N ? `all ${N} LGUs report this` : `${rep[id]} of ${N} LGUs report · a lower bound`);
-  $("#rail").innerHTML = METRICS.map((m) => {
+  // what a total is, exactly: the sum of the figures reported, and how many of them carry a flag
+  // (a flagged figure may be too high as easily as too low, so no total is called a bound)
+  const flagged = (id) => muns.filter((m) => flagsFor(m, id).length).length;
+  const IXFLAG = `<svg class="ix__flag" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 11V1.5M2.5 2h6.5l-1.6 2.4L9 6.8H2.5"/></svg>`;
+  const unit = (id) => {
+    if (IX[id].u) return esc(IX[id].u);
+    const f = flagged(id);
+    const who = rep[id] === N ? `sum of all ${N} LGUs` : `sum of ${rep[id]} of ${N} LGUs`;
+    return f ? `${esc(who)} · <span class="nw">${f} flagged${IXFLAG}</span>` : esc(who);
+  };
+  const rail = $("#rail");
+  rail.innerHTML = METRICS.map((m) => {
     const k = IX[m.id];
     return `<button type="button" class="ix" data-metric="${m.id}" aria-pressed="false" aria-keyshortcuts="${m.key}">
       <span class="ix__n" aria-hidden="true">${m.key}</span><span class="ix__l">${esc(m.label)}</span>
       <span class="ix__v">${k.v}${k.small ? `<small>${esc(k.small)}</small>` : ""}</span>
-      <span class="ix__u">${esc(unit(m.id))}</span></button>`;
+      <span class="ix__u">${unit(m.id)}</span></button>`;
   }).join("");
+  // how many measures sit below the fold of the list (short screens), shown on its lower edge
+  const more = $("#rail-more");
+  function railMore() {
+    const lr = rail.getBoundingClientRect();
+    const hidden = [...rail.children].filter((b) => b.getBoundingClientRect().bottom > lr.bottom + 4).length;
+    more.hidden = !hidden || getComputedStyle(rail).display === "flex";
+    more.firstElementChild.textContent = `↓ ${hidden} more`;
+  }
+  rail.addEventListener("scroll", railMore, { passive: true });
+  addEventListener("resize", railMore);
+  requestAnimationFrame(railMore);
+  new ResizeObserver(railMore).observe(rail);
   $("#rail").addEventListener("click", (e) => {
     const b = e.target.closest("[data-metric]");
     if (b) app.setMetric(b.dataset.metric);
@@ -94,12 +117,13 @@ export function createUI(model, app) {
       ? `Barangays of ${esc(sel.name)}, on ${app.state.scope === "province" ? "one scale shared by every barangay in the province" : "this municipality’s own scale"}.`
       : sel ? `${esc(sel.name)} reports no barangay breakdown for this measure.` : mt.bgy ? "Open a municipality to see its barangays." : "Reported at municipal level only.";
     return `<div class="legend__title">${esc(mt.short)}</div>
-      <div class="legend__steps" aria-label="Five equal steps">${steps}</div>
+      <div class="legend__steps${Math.max(...cls.breaks.slice(1).map((b) => fmtB(b).length)) <= 6 ? " is-short" : ""}" aria-label="Five equal steps">${steps}</div>
       <div class="legend__extra">
       ${hasZero ? `<div class="legend__row"><span class="legend__sw legend__zero"></span>Reported as zero</div>` : ""}
       ${hasNa ? naRow : ""}
       ${hasFlags ? `<div class="legend__row"><span class="legend__sw legend__flag">${FLAG}</span>Looks like a typing artefact</div>` : ""}
       </div>
+      ${compact ? "" : `<div class="legend__size" aria-hidden="true"></div>`}
       ${scope}
       ${compact ? "" : `<p class="legend__note">${enc} ${where}</p>`}`;
   }
@@ -107,6 +131,41 @@ export function createUI(model, app) {
     $("#legend").innerHTML = legendHTML(metric);
     const sl = $("#story-legend");
     if (sl) sl.innerHTML = legendHTML(metric, { compact: true });
+    drawSizeKey();
+  }
+  // The size key: three of the class breaks drawn at the size the map draws them now (nested
+  // circles in 2D, columns in 3D), so magnitude can be read off the map, not just the colour.
+  function drawSizeKey() {
+    const box = $("#legend .legend__size");
+    if (!box) return;
+    const metric = app.state.metric, sc = scaleFor(model, metric, app.state.sel, app.state.scope);
+    if (sc.categorical || !app.map?.sizeFor) { box.innerHTML = ""; return; }
+    const mt = METRIC[metric], fmtB = (v) => (mt.fmtShort ? mt.fmtShort(v) : fmt.int(v));
+    const vals = [sc.cls.breaks[4], sc.cls.breaks[2], sc.cls.breaks[0]];
+    const sizes = vals.map((v) => app.map.sizeFor(v));
+    if (sizes.some((x) => !x)) { box.innerHTML = ""; return; }
+    if (sizes[0].kind === "r") {
+      let k = 1;
+      if (sizes[0].px > 46) k = 46 / sizes[0].px; // never bigger than the key; then say so
+      const R = sizes[0].px * k, W = 2 * R + 120, H = 2 * R + 4;
+      const circles = sizes.map((s, i) => {
+        const r = s.px * k, cy = H - 2 - r;
+        return `<circle cx="${R + 2}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${RAMP[[4, 2, 0][i]]}" stroke="#17130f" stroke-width="1"/>
+          <line x1="${R + 2}" x2="${2 * R + 14}" y1="${(cy - r).toFixed(1)}" y2="${(cy - r).toFixed(1)}" stroke="#17130f" stroke-width="0.7" stroke-dasharray="2 2"/>
+          <text x="${2 * R + 18}" y="${(cy - r + 3.5).toFixed(1)}">${esc(fmtB(vals[i]))}</text>`;
+      }).join("");
+      box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${circles}</svg><span>${k < 1 ? `Circles at ${Math.round(k * 100)}% of their size on the map now.` : "Circle sizes as drawn on the map now."}</span>`;
+    } else {
+      let k = 1;
+      if (sizes[0].px > 84) k = 84 / sizes[0].px;
+      const H = sizes[0].px * k + 16, cw = Math.max(7, Math.min(16, sizes[0].w * k || 10));
+      const cols = sizes.map((s, i) => {
+        const h = Math.max(1, s.px * k), x = 6 + i * 46;
+        return `<rect x="${x}" y="${(H - 14 - h).toFixed(1)}" width="${cw}" height="${h.toFixed(1)}" fill="${RAMP[[4, 2, 0][i]]}" stroke="#17130f" stroke-width="0.8"/>
+          <text x="${x + cw / 2}" y="${H - 2}" text-anchor="middle">${esc(fmtB(vals[i]))}</text>`;
+      }).join("");
+      box.innerHTML = `<svg width="${6 + 3 * 46}" height="${H.toFixed(0)}" viewBox="0 0 ${6 + 3 * 46} ${H.toFixed(0)}">${cols}</svg><span>${k < 1 ? `Columns drawn at ${Math.round(k * 100)}% of their height` : "Column heights"} as seen at the centre of the map now; nearer columns look taller.</span>`;
+    }
   }
   $("#legend").addEventListener("click", (e) => {
     const b = e.target.closest("[data-scope]");
@@ -132,15 +191,18 @@ export function createUI(model, app) {
     el.classList.toggle("has-sel", !!sel);
     const reported = rows.filter((r) => r.v != null).length;
     el.innerHTML = `<div class="rank__head"><h2>Ranked · <b>${esc(mt.short)}</b></h2><span>${reported} of ${N} municipalities report this</span></div>
-      <div class="rank__bars">${rows
-        .map(({ m, v }) => {
-          const h = v == null ? 100 : mt.categorical ? (v / 3) * 100 : v === 0 ? 0 : Math.max(3, (v / max) * 100);
+      <div class="rank__bars${mt.categorical ? " is-cat" : ""}">${rows
+        .map(({ m, v }, i) => {
+          // a status is not a quantity: water gets equal tiles grouped by status, not bar heights;
+          // a blank is not a big number: not-reported is a low hatched stub set apart at the end
+          const h = v == null ? 0 : mt.categorical ? 46 : v === 0 ? 0 : Math.max(3, (v / max) * 100);
+          const firstNa = (v == null && i > 0 && rows[i - 1].v != null) || (mt.categorical && v != null && i > 0 && rows[i - 1].m.waterKey !== m.waterKey);
           const color = mt.categorical ? WATER[m.waterKey].color : v == null || v === 0 ? "" : sc.cls.color(v);
           const label = valueLabel(mt, m, v);
           const flags = flagsFor(m, metric);
-          return `<button type="button" class="rb${sel === m ? " is-sel" : ""}" data-id="${m.id}" aria-pressed="${sel === m}" aria-label="${esc(m.name)}: ${esc(label)}${flags.length ? ". Check: " + esc(flags[0]) : ""}">
+          return `<button type="button" class="rb${sel === m ? " is-sel" : ""}${firstNa ? " rb--gap" : ""}" data-id="${m.id}" aria-pressed="${sel === m}" aria-label="${esc(m.name)}: ${esc(label)}${flags.length ? ". Check: " + esc(flags[0]) : ""}">
             <span class="rb__track" aria-hidden="true"><span class="rb__col${v == null ? " is-na" : ""}${v === 0 ? " is-zero" : ""}" style="height:${h}%;${color ? `background:${color}` : ""}"></span>
-            <span class="rb__val${v == null ? " is-na" : ""}" style="bottom:${v == null ? 0 : h}%">${v == null ? "—" : esc(label)}${flags.length ? FLAG : ""}</span></span>
+            <span class="rb__val${v == null ? " is-na" : ""}" style="bottom:${h}%">${v == null ? "not reported" : esc(label)}${flags.length ? FLAG : ""}</span></span>
             <span class="rb__lbl" aria-hidden="true">${esc(m.name)}</span></button>`;
         })
         .join("")}</div>`;
@@ -184,7 +246,7 @@ export function createUI(model, app) {
     for (const n of needs) {
       if (n.section && n.section !== s) { s = n.section; html += `<div class="need__sec">${esc(s)}</div>`; }
       const q = n.item.match(/^(\d[\d,.k]*\s+(?:units?|sets?|bags?|kits?|boxes?|pcs?)?)\s*(.*)$/i);
-      const item = q ? `<span class="need__q">${esc(q[1])}</span> ${esc(q[2])}` : esc(n.item);
+      const item = q ? `<span class="need__q">${esc(q[1])}</span> ${sic(q[2])}` : sic(n.item);
       html += `<div class="need"><span class="need__ico">${themeIcon(n.themes[0])}</span><span>${item}</span><span class="need__amt">${n.amount ? fmt.pesoShort(n.amount) : ""}</span></div>`;
     }
     const total = needs.reduce((s2, n) => s2 + (n.amount || 0), 0);
@@ -208,7 +270,7 @@ export function createUI(model, app) {
     return `<ul class="notes">
       <li>Source: OCD Region V, “${esc(data.meta.source.title)}”, Camarines Norte sheet, as of ${esc(fmt.date(data.meta.asOf))}. Every figure carries the sheet cell it was read from (the small underlined tags).</li>
       <li>Blank cells are shown as <i>not reported</i> and hatched on the map, never as zero.</li>
-      <li>Province totals add only the municipalities that reported a figure, so they are lower bounds. Farmers, individuals and families are separate, overlapping counts, made differently by each LGU: they cannot be added together.</li>
+      <li>Province totals are the sum of the figures municipalities reported; the count under each says how many reported and how many of those figures carry a flag. They are not bounds: a blank may hide people, and a flagged figure may be too high. Farmers, individuals and families are separate, overlapping counts, made differently by each LGU: they cannot be added together.</li>
       ${flagged.length ? `<li>Flagged figures ${FLAG} look like typing artefacts and are shown exactly as reported: ${flagged.map((m) => `<b>${esc(m.name)}</b> (${esc(Object.keys(m.flags).map((k) => METRIC[k].label.toLowerCase()).join(", "))})`).join(", ")}.</li>` : ""}
       ${data.meta.consistencyNotes.map((c) => `<li>${esc(c.municipality)}: reported ${fmt.int(c.reported)} ${esc(c.field)}, but its barangay rows add up to ${fmt.int(c.barangaySum)}.</li>`).join("")}
       <li>Boundaries: NAMRIA and PSA via OCHA COD-AB (CC BY-IGO), prepared by <a href="https://github.com/faeldon/philippines-json-maps" target="_blank" rel="noopener">philippines-json-maps</a>. Land: Natural Earth. Optional relief: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>. Optional satellite: Esri World Imagery. Type: Fraunces, Archivo, IBM Plex Mono (SIL OFL).</li>
@@ -236,6 +298,7 @@ export function createUI(model, app) {
 
     body.innerHTML = `
       <nav class="crumbs" aria-label="Breadcrumb"><span aria-current="page">Province overview</span></nav>
+      <p class="p-sit" aria-hidden="true">${esc(data.meta.generalSituation.replace(/^Experience/, "Experiencing"))}</p>
       <h2 class="p-title" id="panel-title" tabindex="-1">Camarines <em>Norte</em></h2>
       <div class="p-sub"><span>${esc(data.meta.region)}</span><span>as of ${esc(fmt.date(data.meta.asOf))}</span></div>
       <p class="p-lede">Every one of the ${N} municipalities reports farmers and fisherfolk hit by the drought, <b>${fmt.int(totals.farmers)}</b> in all; ${esc(topFarm.name)} counts the most. <b>${totals.critical}</b> report critical water sources, and ${valueBy.length} put a value on crop and fishery losses: <b>${fmt.pesoShort(totals.value)}</b>.</p>
@@ -250,7 +313,7 @@ export function createUI(model, app) {
         ${bars(illRows)}
         <p class="p-small">Reporting periods differ by municipality (July to early November 2026).</p></section>
 
-      <section class="p-sec">${sec("What LGUs ask for", `${totals.needsItems} items`)}
+      <section class="p-sec">${sec("What LGUs ask for", `${totals.needsItems} lines`)}
         <table class="matrix"><caption class="sr-only">Number of requested items per theme, by municipality</caption>
         <thead><tr><th scope="col"><span class="sr-only">Municipality</span></th>${usedThemes.map((t) => `<th scope="col" class="rot"><span>${esc(t.label)}</span></th>`).join("")}</tr></thead>
         <tbody>${matrixRows.map((m) => `<tr><th scope="row"><button type="button" data-id="${m.id}">${esc(m.name)}</button></th>${usedThemes.map((t) => {
@@ -258,7 +321,7 @@ export function createUI(model, app) {
           const s = c ? 7 + (c / maxCnt) * 13 : 0;
           return `<td>${c ? `<span class="dot" style="width:${s}px;height:${s}px;opacity:${0.45 + (0.55 * c) / maxCnt}" aria-hidden="true"></span>` : '<span class="dot dot--0" aria-hidden="true"></span>'}<span class="sr-only">${c}</span></td>`;
         }).join("")}</tr>`).join("")}</tbody></table>
-        <p class="p-small">Dot size is the number of items requested in that theme. Only Capalonga attached costs: <b>${fmt.peso0(totals.needsAmount)}</b>.</p></section>
+        <p class="p-small">Dot size is the number of request lines in that theme (lines, not need: some LGUs itemise, some write one line). Only Capalonga attached costs: <b>${fmt.peso0(totals.needsAmount)}</b>.</p></section>
 
       <section class="p-sec">${sec("About this data")}${aboutNotes()}</section>`;
   }
@@ -282,7 +345,7 @@ export function createUI(model, app) {
       return (va - vb) * sortKey.dir || a.name.localeCompare(b.name);
     });
     const bmax = sortKey.key !== "name" ? Math.max(...m.barangays.map((b) => bgyValue(b, sortKey.key) ?? 0)) || 1 : 1;
-    const colLabel = { farmers: "Farmers", individuals: "People", families: "Families", cases: "Cases", area: "Ha", water: "Water" };
+    const colLabel = { farmers: "Farmers", individuals: "People", families: "Families", cases: "Cases", area: "Ha, partial damage", water: "Water" };
     const healthItems = m.health?.items?.filter((x) => x.cases != null) ?? [];
     const allFlags = Object.entries(m.flags);
 
@@ -304,6 +367,7 @@ export function createUI(model, app) {
       <nav class="crumbs" aria-label="Breadcrumb"><button type="button" data-act="home">Camarines Norte</button><span aria-hidden="true">/</span><span aria-current="page">${esc(m.name)}</span><span class="standing">${esc(standing)}</span></nav>
       <h2 class="p-title" id="panel-title" tabindex="-1">${esc(m.name)}</h2>
       <div class="p-sub">${waterPill(m.waterKey, m.water?.value ? `Water: ${m.water.value}` : "Water: not reported")}${m.affectedBarangays ? `<span>${fmt.int(m.affectedBarangays.value)} barangays affected</span>` : ""}</div>
+      <div id="bcard" class="bcard-slot"></div>
       ${decl ? `<div class="p-sec"><div class="banner"><b>State of Calamity:</b> ${esc(decl)}${cellChip(m.declaration.src, true)}</div></div>` : ""}
 
       <section class="p-sec">${sec("Impact", "select a figure to map it")}
@@ -356,6 +420,7 @@ export function createUI(model, app) {
   body.addEventListener("click", (e) => {
     const t = e.target;
     if (t.closest('[data-act="home"]')) return app.selectMun(null);
+    if (t.closest('[data-act="clear-bgy"]')) { app.clearBgy(); return focusTitle(); }
     const st = t.closest("[data-metric]");
     if (st) return app.setMetric(st.dataset.metric);
     const wb = t.closest("[data-id]");
@@ -385,6 +450,7 @@ export function createUI(model, app) {
     const same = body.dataset.for === (m?.id ?? "province");
     const focusSort = document.activeElement?.closest?.("#panel-body [data-sort]")?.dataset.sort;
     if (m) renderMun(m); else renderProvince();
+    fillBgyCard();
     body.dataset.for = m?.id ?? "province";
     if (same) {
       body.scrollTop = scroll;
@@ -392,14 +458,46 @@ export function createUI(model, app) {
     } else body.scrollTop = 0;
     if (focusSort) body.querySelector(`[data-sort="${focusSort}"]`)?.focus();
   }
+  // The barangay profile: what the sheet says about one barangay, at the top of its
+  // municipality's dossier, with where it stands among its neighbours on each figure.
+  const BFIELDS = [["farmers", "Farmers & fisherfolk"], ["individuals", "Individuals"], ["families", "Families"], ["cases", "Illness cases"], ["area", "Partial damage"]];
+  function bgyCard(b) {
+    const m = b.mun;
+    const facts = BFIELDS.map(([k, label]) => {
+      const v = bgyValue(b, k);
+      if (v == null) return "";
+      const f = b[METRIC[k].bgy];
+      const peers = m.barangays.map((x) => bgyValue(x, k)).filter((x) => x != null);
+      const higher = peers.filter((x) => x > v).length;
+      const share = peers.reduce((a, x) => a + x, 0);
+      return `<div class="bcard__f${app.state.metric === k ? " is-on" : ""}">${cellChip(f?.src)}<b>${k === "area" ? `${fmt.dec1(v)}<small> ha</small>` : fmt.int(v)}</b><span>${esc(label)}</span><i>${ordinal(higher + 1)} of ${peers.length} in ${esc(m.name)}</i>${share ? `<i>${(v / share) * 100 < 1 ? "under 1" : Math.round((v / share) * 100)}% of their sum</i>` : ""}</div>`;
+    }).join("");
+    const offshore = m.away?.bgys.includes(b);
+    const water = b.waterKey !== "none" ? waterPill(b.waterKey, `Water: ${WATER[b.waterKey].label}${b.waterPct ? ` · ${b.waterPct.value}%` : ""}`) : "";
+    return `<section class="bcard" aria-labelledby="bcard-h">
+      <div class="bcard__top"><span class="bcard__k">Barangay${offshore ? ` · island, ${m.away.km} km offshore` : ""}</span><button type="button" class="bcard__x" data-act="clear-bgy" aria-label="Close ${esc(b.name)} and show all of ${esc(m.name)}">Close <span aria-hidden="true">×</span></button></div>
+      <h3 class="bcard__h" id="bcard-h" tabindex="-1">${esc(b.name)}</h3>
+      ${water ? `<div class="p-sub">${water}</div>` : ""}
+      ${facts ? `<div class="bcard__fs">${facts}</div>` : `<p class="p-small">The sheet lists ${esc(b.name)} but reports no figures for it.</p>`}
+    </section>`;
+  }
+  function fillBgyCard() {
+    updatePeek();
+    const slot = body.querySelector("#bcard");
+    if (!slot) return;
+    const b = app.state.selBgy;
+    slot.innerHTML = b && b.mun === app.state.sel ? bgyCard(b) : "";
+  }
   function scrollToBgy(b) {
+    fillBgyCard();
     body.querySelectorAll("tr.is-sel").forEach((r) => { r.classList.remove("is-sel"); r.querySelector(".rowbtn")?.setAttribute("aria-pressed", "false"); });
     const tr = body.querySelector(`tr[data-psgc="${b.psgc}"]`);
     if (tr) {
       tr.classList.add("is-sel");
       tr.querySelector(".rowbtn")?.setAttribute("aria-pressed", "true");
-      tr.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
     }
+    // the profile is the answer to "what about this barangay?": bring it into view
+    body.querySelector(".bcard")?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
   }
 
   // ---------------------------------------------------------------- phone sheet: drag or tap between three heights
@@ -411,6 +509,7 @@ export function createUI(model, app) {
   let sheetStop = 1;
   function setSheet(i, { animate = true } = {}) {
     sheetStop = Math.max(0, Math.min(STOPS.length - 1, i));
+    document.documentElement.classList.toggle("is-sheet-full", sheetStop === STOPS.length - 1);
     panel.style.transition = animate ? "" : "none";
     document.getElementById("index").style.transition = panel.style.transition;
     document.documentElement.style.setProperty("--sheet-h", `${STOPS[sheetStop] * 100}dvh`);
@@ -497,7 +596,44 @@ export function createUI(model, app) {
     else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
   }
   const restore = () => { const el = lastFocus; lastFocus = null; if (el?.isConnected && el !== document.body) el.focus(); };
-  const focusTitle = () => $("#panel-title")?.focus({ preventScroll: true });
+  // ---------------------------------------------------------------- mid-width drawer
+  // Between phone and desktop the map keeps the width; the dossier slides over it on demand.
+  const drawerMQ = matchMedia("(min-width: 761px) and (max-width: 1180px) and (min-height: 501px)");
+  const peek = $("#peek");
+  const drawerOpen = () => document.documentElement.classList.contains("is-drawer");
+  function updatePeek() {
+    const m = app.state.sel, b = app.state.selBgy, mt = METRIC[app.state.metric];
+    let html;
+    if (b && b.mun === m) html = `<b>${esc(b.name)}</b><small>barangay of ${esc(m.name)}</small>`;
+    else if (m) {
+      const v = munValue(m, mt.id);
+      const what = mt.categorical ? `water: ${WATER[m.waterKey].label.toLowerCase()}` : `${mt.label.toLowerCase()}: ${v == null ? "not reported" : mt.fmtShort(v)}`;
+      html = `<b>${esc(m.name)}</b><small>${esc(what)}</small>`;
+    } else html = `<b>Camarines Norte</b><small>province overview</small>`;
+    $("#peek-t").innerHTML = html;
+    peek.setAttribute("aria-label", `Open the dossier: ${$("#peek-t").textContent}`);
+  }
+  function openDrawer({ focus = true } = {}) {
+    if (!drawerMQ.matches) return;
+    document.documentElement.classList.add("is-drawer");
+    peek.setAttribute("aria-expanded", "true");
+    if (focus) setTimeout(() => $("#panel-title")?.focus({ preventScroll: true }), 60);
+    setTimeout(() => app.map.relabel?.(), 520); // labels step out from under the drawer
+  }
+  function closeDrawer({ focus = true } = {}) {
+    if (!drawerOpen()) return;
+    document.documentElement.classList.remove("is-drawer");
+    peek.setAttribute("aria-expanded", "false");
+    if (focus) peek.focus();
+    setTimeout(() => app.map.relabel?.(), 520);
+  }
+  peek.addEventListener("click", () => openDrawer());
+  $("#panel-close").addEventListener("click", () => closeDrawer());
+  $("#panel").addEventListener("keydown", (e) => { if (e.key === "Escape" && drawerOpen()) { e.stopPropagation(); closeDrawer(); } });
+  drawerMQ.addEventListener("change", () => { if (!drawerMQ.matches) closeDrawer({ focus: false }); });
+
+  // focus goes to the dossier's title, or to the card that opens it when it is in its drawer
+  const focusTitle = () => (drawerMQ.matches && !drawerOpen() ? peek.focus() : $("#panel-title")?.focus({ preventScroll: true }));
 
   // ---------------------------------------------------------------- search palette
   const pal = $("#palette"), pin = $("#palette-input"), plist = $("#palette-list");
@@ -558,29 +694,86 @@ export function createUI(model, app) {
 
   // ---------------------------------------------------------------- table modal + downloads
   const tm = $("#table-modal");
+  // The ledger: every figure in one sortable table, by municipality or by barangay.
   const TCOLS = [
     ["Families", "families", fmt.int],
     ["Individuals", "individuals", fmt.int],
     ["Farmers & fisherfolk", "farmers", fmt.int],
     ["Illness cases", "cases", fmt.int],
-    ["Area (ha)", "area", fmt.dec1],
+    ["Area affected (ha)", "area", fmt.dec1],
     ["Value lost (₱)", "value", (v) => fmt.int(Math.round(v))],
-    ["Needs (items)", "needs", fmt.int],
+    ["Request lines", "needs", fmt.int],
   ];
+  const BCOLS = [
+    ["Families", "families", fmt.int],
+    ["Individuals", "individuals", fmt.int],
+    ["Farmers & fisherfolk", "farmers", fmt.int],
+    ["Illness cases", "cases", fmt.int],
+    ["Partial damage (ha)", "area", fmt.dec1],
+  ];
+  const ledger = { level: "mun", key: null, dir: -1 };
+  const NA = '<span aria-hidden="true">—</span><span class="sr-only">not reported</span>';
+  function ledgerSort(rows, val, name) {
+    if (!ledger.key) return rows;
+    const get = ledger.key === "name" ? name : ledger.key === "water" ? (r) => (r.waterKey === "none" ? null : WATER[r.waterKey].rank) : (r) => val(r, ledger.key);
+    // blanks always sink to the bottom, whichever way the column is sorted
+    return [...rows].sort((a, b) => {
+      const x = get(a), y = get(b);
+      if (x == null && y == null) return name(a).localeCompare(name(b));
+      if (x == null) return 1;
+      if (y == null) return -1;
+      const c = typeof x === "string" ? x.localeCompare(y) : x - y;
+      return (c || name(a).localeCompare(name(b))) * (ledger.key === "name" ? -ledger.dir : ledger.dir);
+    });
+  }
+  function lth(key, label, cls = "") {
+    const on = ledger.key === key;
+    return `<th scope="col" class="${cls}${on ? " is-sorted" : ""}" aria-sort="${on ? ((key === "name" ? -ledger.dir : ledger.dir) < 0 ? "descending" : "ascending") : "none"}"><button type="button" data-lsort="${key}">${label}<span aria-hidden="true">${on ? ((key === "name" ? -ledger.dir : ledger.dir) < 0 ? " ↓" : " ↑") : ""}</span></button></th>`;
+  }
+  function renderLedger() {
+    document.querySelectorAll(".ledger__level button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.level === ledger.level)));
+    let html;
+    if (ledger.level === "mun") {
+      const rows = ledgerSort(muns, (m, k) => m.metrics[k], (m) => m.name);
+      html = `<table class="dtable"><caption class="sr-only">Every municipality’s reported figures. Select a column heading to sort; select a name to open its dossier.</caption><thead><tr>${lth("name", "Municipality")}${lth("water", "Water sources", "txt")}${TCOLS.map((c) => lth(c[1], c[0])).join("")}<th scope="col" class="txt">State of Calamity</th></tr></thead>
+      <tbody>${rows.map((m) => `<tr><th scope="row"><button type="button" data-id="${m.id}">${esc(m.name)}</button></th><td class="txt">${waterPill(m.waterKey)}</td>${TCOLS.map(([, k, ff]) => { const v = m.metrics[k]; const f = flagsFor(m, k); return `<td class="${v == null ? "na" : ""}${f.length ? " is-flagged" : ""}">${v == null ? NA : esc(ff(v))}${flagMark(f)}</td>`; }).join("")}<td class="txt small">${esc(m.declaration?.value ?? "Covered by SP Res. 803-2026")}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><th scope="row">Reported total</th><td class="txt">${totals.critical} critical</td>${TCOLS.map(([, k, ff]) => `<td>${esc(ff(muns.reduce((s2, m) => s2 + (m.metrics[k] ?? 0), 0)))}<small>${rep[k]} of ${N}</small></td>`).join("")}<td></td></tr></tfoot></table>
+      <p class="p-small">“—” means the sheet has no value for that field. Totals are the sum of the figures reported (the count under each says how many), not bounds, and the head-count columns overlap: do not add them together. ${FLAG} marks figures that look like typing artefacts; they are shown exactly as reported. Blanks stay at the bottom whichever way a column is sorted.</p>`;
+    } else {
+      const all = muns.flatMap((m) => m.barangays.map((b) => b));
+      const rows = ledgerSort(all, (b, k) => bgyValue(b, k), (b) => b.name);
+      const sums = Object.fromEntries(BCOLS.map(([, k]) => [k, all.reduce((s2, b) => s2 + (bgyValue(b, k) ?? 0), 0)]));
+      const cnt = Object.fromEntries(BCOLS.map(([, k]) => [k, all.filter((b) => bgyValue(b, k) != null).length]));
+      html = `<table class="dtable dtable--bgy"><caption class="sr-only">Every barangay’s reported figures. Select a column heading to sort; select a name to show it on the map.</caption><thead><tr>${lth("name", "Barangay")}<th scope="col" class="txt">Municipality</th>${lth("water", "Water sources", "txt")}${BCOLS.map((c) => lth(c[1], c[0])).join("")}</tr></thead>
+      <tbody>${rows.map((b) => `<tr><th scope="row">${b.psgc ? `<button type="button" data-bgy="${b.psgc}">${esc(b.name)}</button>` : esc(b.name)}</th><td class="txt small2">${esc(b.mun.name)}</td><td class="txt">${b.waterKey === "none" ? `<span class="na">${NA}</span>` : waterPill(b.waterKey)}</td>${BCOLS.map(([, k, ff]) => { const v = bgyValue(b, k); return `<td class="${v == null ? "na" : ""}">${v == null ? NA : esc(ff(v))}</td>`; }).join("")}</tr>`).join("")}</tbody>
+      <tfoot><tr><th scope="row">Sum of barangay rows</th><td></td><td></td>${BCOLS.map(([, k, ff]) => `<td>${esc(ff(sums[k]))}<small>${cnt[k]} of ${all.length} rows</small></td>`).join("")}</tr></tfoot></table>
+      <p class="p-small">${all.length} barangay rows as listed in the sheet. Barangay rows do not always add up to their municipality’s figure; where they do not, the municipality carries a flag. Partial damage is the only area measure reported by barangay.</p>`;
+    }
+    $("#table-body").innerHTML = html;
+  }
   function openTable() {
     lastFocus = document.activeElement;
     tm.hidden = false;
-    $("#table-body").innerHTML = `<table class="dtable"><caption class="sr-only">Every municipality’s reported figures. Select a name to open its dossier.</caption><thead><tr><th scope="col">Municipality</th><th scope="col" class="txt">Water sources</th>${TCOLS.map((c) => `<th scope="col">${c[0]}</th>`).join("")}<th scope="col" class="txt">State of Calamity</th></tr></thead>
-      <tbody>${muns.map((m) => `<tr><th scope="row"><button type="button" data-id="${m.id}">${esc(m.name)}</button></th><td class="txt">${waterPill(m.waterKey)}</td>${TCOLS.map(([, k, ff]) => { const v = m.metrics[k]; const f = flagsFor(m, k); return `<td class="${v == null ? "na" : ""}${f.length ? " is-flagged" : ""}">${v == null ? '<span aria-hidden="true">—</span><span class="sr-only">not reported</span>' : esc(ff(v))}${flagMark(f)}</td>`; }).join("")}<td class="txt small">${esc(m.declaration?.value ?? "Covered by SP Res. 803-2026")}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><th scope="row">Reported total</th><td class="txt">${totals.critical} critical</td>${TCOLS.map(([, k, ff]) => `<td>${esc(ff(muns.reduce((s, m) => s + (m.metrics[k] ?? 0), 0)))}<small>${rep[k]} of ${N}</small></td>`).join("")}<td></td></tr></tfoot></table>
-      <p class="p-small">“—” means the sheet has no value for that field. Totals add only the municipalities that reported (the count under each), so they are lower bounds, and the head-count columns overlap: do not add them together. ${FLAG} marks figures that look like typing artefacts; they are shown exactly as reported.</p>`;
+    renderLedger();
     $("#table-close").focus();
   }
   function closeTable() { tm.hidden = true; restore(); }
   tm.addEventListener("click", (e) => {
     if (e.target === tm || e.target.closest("#table-close")) return closeTable();
+    const lv = e.target.closest("[data-level]");
+    if (lv) { ledger.level = lv.dataset.level; if (ledger.key === "value" || ledger.key === "needs") ledger.key = null; return renderLedger(); }
+    const so = e.target.closest("[data-lsort]");
+    if (so) {
+      const k = so.dataset.lsort;
+      ledger.dir = ledger.key === k ? -ledger.dir : -1;
+      ledger.key = k;
+      renderLedger();
+      return $(`#table-body [data-lsort="${k}"]`)?.focus();
+    }
     const b = e.target.closest("button[data-id]");
     if (b) { tm.hidden = true; lastFocus = null; app.selectMun(model.byId.get(b.dataset.id)); focusTitle(); }
+    const bb = e.target.closest("button[data-bgy]");
+    if (bb) { tm.hidden = true; lastFocus = null; app.selectBgy(model.bgyByPsgc.get(+bb.dataset.bgy)); focusTitle(); }
   });
   tm.addEventListener("keydown", (e) => {
     trap(tm, e);
@@ -601,12 +794,17 @@ export function createUI(model, app) {
   $("#dl-csv").addEventListener("click", () => {
     const num = (v, d = 0) => (v == null || v === "" ? "" : typeof v === "number" ? String(Math.round(v * 10 ** d) / 10 ** d) : v);
     const q = (v) => (v == null ? "" : /[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
-    const head = ["level", "municipality", "barangay", "psgc", "families", "individuals", "farmers_fisherfolk", "illness_cases", "area_ha", "value_lost_php", "water_status", "state_of_calamity", "data_check"];
+    // every figure keeps its address in the source sheet, so any row can be checked by hand;
+    // municipal "area affected" and barangay "partial damage" are different measures, so they
+    // get separate columns rather than sharing one
+    const head = ["level", "municipality", "barangay", "psgc", "families", "individuals", "farmers_fisherfolk", "illness_cases", "illness_period", "area_affected_ha", "area_note", "partial_damage_ha", "value_lost_php", "water_status", "state_of_calamity", "request_lines", "requests_costed_php", "data_check", "source_cells"];
+    const cells = (o, keys) => keys.map(([k, f]) => (o[f]?.src ? `${k}=${o[f].src}` : "")).filter(Boolean).join("; ");
     const lines = [head.join(",")];
     for (const m of muns) {
       const checks = [...new Set(Object.values(m.flags).flat())].join(" ");
-      lines.push(["municipality", m.name, "", m.psgc, num(m.metrics.families), num(m.metrics.individuals), num(m.metrics.farmers), num(m.metrics.cases), num(m.metrics.area, 2), num(m.metrics.value, 2), m.water?.value, m.declaration?.value, checks].map(q).join(","));
-      for (const b of m.barangays) lines.push(["barangay", m.name, b.name, b.psgc, num(b.families?.value), num(b.individuals?.value), num(b.farmers?.value), num(b.cases?.value), num(b.partialHa?.value, 2), "", b.water?.value, "", ""].map(q).join(","));
+      const src = [cells(m, [["families", "families"], ["individuals", "individuals"], ["farmers", "farmers"], ["area", "area"], ["value", "value"], ["water", "water"], ["calamity", "declaration"]]), m.health?.total?.src ? `cases=${m.health.total.src}` : "", m.needs?.[0]?.src ? `requests=${m.needs[0].src}` : ""].filter(Boolean).join("; ");
+      lines.push(["municipality", m.name, "", m.psgc, num(m.metrics.families), num(m.metrics.individuals), num(m.metrics.farmers), num(m.metrics.cases), m.health?.period ?? "", num(m.metrics.area, 2), m.area?.note ?? "", "", num(m.metrics.value, 2), m.water?.value, m.declaration?.value, num(m.metrics.needs), num(m.metrics.needsAmount, 2), checks, src].map(q).join(","));
+      for (const b of m.barangays) lines.push(["barangay", m.name, b.name, b.psgc, num(b.families?.value), num(b.individuals?.value), num(b.farmers?.value), num(b.cases?.value), "", "", "", num(b.partialHa?.value, 2), "", b.water?.value, "", "", "", "", cells(b, [["families", "families"], ["individuals", "individuals"], ["farmers", "farmers"], ["cases", "cases"], ["partial_ha", "partialHa"], ["water", "water"]])].map(q).join(","));
     }
     // a byte-order mark so spreadsheet apps read the ñ correctly
     download("camarines-norte-elnino.csv", "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
@@ -617,12 +815,16 @@ export function createUI(model, app) {
     renderPanel,
     scrollToBgy,
     showTip,
+    drawSizeKey,
     openPalette,
     closePalette,
     announce,
     focusTitle,
     get paletteOpen() { return !pal.hidden; },
     get tableOpen() { return !tm.hidden; },
+    get drawerOpen() { return drawerOpen(); },
+    openDrawer,
+    closeDrawer,
     closeTable,
     openTable,
     setSheet,
@@ -631,9 +833,15 @@ export function createUI(model, app) {
         const on = b.dataset.metric === metric;
         b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", String(on));
+        // the phone strip scrolls sideways: bring the measure in force into view
+        if (on && rail.scrollWidth > rail.clientWidth + 4) {
+          const x = b.offsetLeft - rail.clientWidth / 2 + b.offsetWidth / 2;
+          rail.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? "auto" : "smooth" });
+        }
       });
       renderLegend(metric);
       renderRank(metric);
+      updatePeek();
     },
     refreshLegend() { renderLegend(app.state.metric); },
     refreshSelection() {

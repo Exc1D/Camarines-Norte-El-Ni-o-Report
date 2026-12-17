@@ -30,7 +30,7 @@ function pathOf(geom) {
   return d;
 }
 
-export function createFlatMap(container, model, { hover, click }) {
+export function createFlatMap(container, model, { hover, click, view: onView }) {
   const state = { metric: "farmers", sel: null, selBgy: null, scope: "local", flat: true, view: null };
   const svg = el("svg", { class: "flatmap", "aria-hidden": "true", preserveAspectRatio: "none" });
   container.appendChild(svg);
@@ -91,7 +91,7 @@ export function createFlatMap(container, model, { hover, click }) {
   function moveTo(bb, { duration = 900 } = {}) {
     const to = boxFor(bb);
     cancelAnimationFrame(anim);
-    if (!vb || reduceMotion || !duration) return apply(to);
+    if (!vb || reduceMotion || !duration) { apply(to); onView?.(); return; }
     const from = vb, t0 = performance.now();
     const step = (now) => {
       const t = Math.min(1, (now - t0) / duration), e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -102,6 +102,7 @@ export function createFlatMap(container, model, { hover, click }) {
       const cy = from[1] + from[3] / 2 + (to[1] + to[3] / 2 - from[1] - from[3] / 2) * e;
       apply([cx - W / s / 2, cy - H / s / 2, W / s, H / s, s]);
       if (t < 1) anim = requestAnimationFrame(step);
+      else onView?.();
     };
     anim = requestAnimationFrame(step);
   }
@@ -250,5 +251,6 @@ export function createFlatMap(container, model, { hover, click }) {
     getCamera: () => ({ bb: view() }),
     resize() { moveTo(view(), { duration: 0 }); },
     relabel: updateLabels,
+    sizeFor(v) { return sc && !sc.categorical && sc.max ? { kind: "r", px: Math.sqrt(v / sc.max) * (sc.level === "bgy" ? MAX_R_BGY : MAX_R) } : null; },
   };
 }

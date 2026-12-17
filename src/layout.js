@@ -5,7 +5,7 @@
 /** Rectangles of every visible UI block that sits over the map. */
 export function uiRects() {
   const out = [];
-  for (const el of document.querySelectorAll("[data-obstacle], .mapctl, .mapscale, .nomap")) {
+  for (const el of document.querySelectorAll("[data-obstacle], .mapctl, .mapscale, .nomap, .peek, .away:not([hidden])")) {
     if (el.hidden || !el.offsetParent) continue;
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) continue;
@@ -44,7 +44,7 @@ export function freePad() {
   const m = phone ? 12 : 36;
   // map furniture along the top edge (controls, the flat-map caption) also takes room
   let ctlBottom = best[0] + (phone ? 10 : 58);
-  for (const el of document.querySelectorAll(".mapctl, .nomap")) {
+  for (const el of document.querySelectorAll(".mapctl, .nomap, .peek")) {
     if (el.hidden || !el.offsetParent || getComputedStyle(el).display === "none") continue;
     const r = el.getBoundingClientRect();
     if (r.top < H / 2) ctlBottom = Math.max(ctlBottom, r.bottom + 6);

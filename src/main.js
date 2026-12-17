@@ -209,7 +209,13 @@ const app = {
 };
 
 const handlers = {
+  fail(kind) {
+    const btn = document.getElementById(kind === "sat" ? "btn-sat" : "btn-terrain");
+    btn.setAttribute("aria-pressed", "false");
+    toast(kind === "sat" ? "Satellite imagery could not load (the image server did not answer). It has been switched off." : "Relief shading could not load (the elevation server did not answer). It has been switched off.");
+  },
   hover: (hit, ev) => app.ui.showTip(hit, ev),
+  view: () => app.ui?.drawSizeKey(),
   click: (hit) => {
     if (hit.bgy) {
       const b = model.bgyByPsgc.get(hit.bgy);
@@ -227,6 +233,7 @@ else {
   const { createFlatMap } = await import("./flatmap.js");
   const flat = createFlatMap(document.getElementById("map"), model, handlers);
   app.map = new Proxy(flat, { get: (t, k) => (k in t ? t[k] : () => {}) });
+  app.state.flat = true; // the key must describe circles, not columns
   document.body.classList.add("no-map");
   document.getElementById("nomap").hidden = false;
 }
@@ -243,7 +250,15 @@ function hashFor(s) {
   if (s.selBgy?.psgc) q.set("b", s.selBgy.psgc);
   return `#/${s.sel ? s.sel.id : ""}${q.toString() ? "?" + q : ""}`;
 }
+// the tab and the history list name what is on screen
+const BASE_TITLE = "Tagtuyot · El Niño 2026 in Camarines Norte";
+function updateTitle() {
+  if (app.story?.active) return; // the briefing titles its own chapters
+  const s = app.state, mt = METRIC[s.metric];
+  document.title = s.sel ? `${s.selBgy ? `${s.selBgy.name}, ` : ""}${s.sel.name} · ${mt.label} · Tagtuyot` : s.metric !== "farmers" ? `${mt.label} · ${BASE_TITLE}` : BASE_TITLE;
+}
 function writeHash({ push = false } = {}) {
+  updateTitle();
   const h = hashFor(app.state);
   const url = h === "#/" ? location.pathname + location.search : h;
   if ((location.hash || "#/") === h) return;
@@ -256,6 +271,11 @@ function readHash() {
   return { mun: bgy?.mun ?? model.byId.get(decodeURIComponent(path ?? "")) ?? null, metric: METRIC[q.get("m")] ? q.get("m") : null, bgy };
 }
 function applyHash() {
+  // only app addresses (#/…) change the view; in-page anchors such as the skip link do not
+  if (location.hash && !location.hash.startsWith("#/")) return;
+  const bm = location.hash.match(/^#\/briefing(?:\/(\d+))?\/?$/);
+  if (bm) return app.story.start(Math.max(0, (+bm[1] || 1) - 1), { fromUrl: true });
+  if (app.story.active) app.story.stop({ fromUrl: true });
   const h = readHash();
   if ((h.metric ?? "farmers") !== app.state.metric) app.setMetric(h.metric ?? "farmers", { silent: true });
   if (h.bgy) { if (h.bgy !== app.state.selBgy) app.selectBgy(h.bgy, { silent: true }); }
@@ -265,7 +285,29 @@ function applyHash() {
   }
   // an address that names nothing in the sheet is rewritten to what is actually shown
   if (location.hash && location.hash !== "#/" && hashFor(app.state) !== location.hash) history.replaceState(null, "", hashFor(app.state) === "#/" ? location.pathname : hashFor(app.state));
+  updateTitle();
 }
+app.writeHash = () => writeHash();
+
+// a short notice for things that went wrong outside the reader's control
+function toast(text) {
+  let t = document.getElementById("toast");
+  if (!t) { t = Object.assign(document.createElement("p"), { id: "toast", className: "toast" }); t.setAttribute("role", "status"); document.getElementById("app").appendChild(t); }
+  t.textContent = text;
+  t.classList.add("is-on");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove("is-on"), 6000);
+}
+
+// The skip link moves focus to the dossier's title; it must not touch the address (which holds
+// the reader's place) the way a plain in-page anchor would.
+document.querySelector(".skip").addEventListener("click", (e) => {
+  e.preventDefault();
+  app.ui.openDrawer({ focus: false });
+  const t = document.getElementById("panel-title") ?? document.getElementById("panel-body");
+  t.focus();
+  t.scrollIntoView({ block: "nearest" });
+});
 
 // ------------------------------------------------------------------ boot
 const initial = readHash();
@@ -340,6 +382,7 @@ addEventListener("keydown", (e) => {
   }
   if (e.key === "/") { e.preventDefault(); app.ui.openPalette(); return; }
   if (e.key === "Escape") {
+    if (app.ui.drawerOpen) return app.ui.closeDrawer();
     if (app.story.active) return app.story.stop();
     if (app.state.selBgy) return app.clearBgy();
     if (app.state.sel) return app.selectMun(null);

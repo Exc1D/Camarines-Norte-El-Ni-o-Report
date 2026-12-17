@@ -6,6 +6,17 @@
     <title>Tagtuyot · El Niño 2026 in Camarines Norte</title>
     <meta name="description" content="Interactive map of El Niño impacts in Camarines Norte, Philippines: affected farmers, water sources, health, crop losses and needs, by municipality and barangay (OCD Region V data)." />
     <meta name="theme-color" content="#efe8da" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tagtuyot" />
+    <meta property="og:title" content="Tagtuyot · El Niño 2026 in Camarines Norte" />
+    <meta property="og:description" content="A field atlas of the 2026 drought: affected farmers, water sources, illness, crop losses and requests, for all 12 municipalities and their barangays, from the OCD Region V situation sheet." />
+    <meta property="og:url" content="https://exc1d.github.io/Camarines-Norte-El-Ni-o-Report/" />
+    <meta property="og:image" content="https://exc1d.github.io/Camarines-Norte-El-Ni-o-Report/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Camarines Norte in 3D: a column for each municipality, height proportional to farmers and fisherfolk affected." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://exc1d.github.io/Camarines-Norte-El-Ni-o-Report/" />
     <style>
       /* first paint, before any script or stylesheet: the paper loader, never a blank or unstyled page */
       html, body { margin: 0; height: 100%; background: #efe8da; overflow: hidden; }
@@ -17,9 +28,16 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23e0461d'/%3E%3C/svg%3E" />
   </head>
   <body>
+    <noscript>
+      <style>#app { display: none; } html, body { overflow: auto; height: auto; }</style>
+      <main style="max-width: 36rem; margin: 12vh auto; padding: 0 24px; font: 17px/1.55 Georgia, serif; color: #17130f;">
+        <p style="font: 600 12px/1 monospace; letter-spacing: .12em; text-transform: uppercase; color: #a8330e;">Tagtuyot · El Niño 2026 in Camarines Norte</p>
+        <h1 style="font-size: 34px; line-height: 1.1; margin: .4em 0;">This atlas needs JavaScript to draw its map.</h1>
+        <p>Every figure it shows is in the published data file, with the cell it came from in the OCD Region V situation sheet: <a href="data/elnino.json">elnino.json</a>. The source code and a description of every data check are on <a href="https://github.com/Exc1D/Camarines-Norte-El-Ni-o-Report">GitHub</a>.</p>
+      </main>
+    </noscript>
     <a class="skip" href="#panel-body">Skip to the report</a>
     <div id="app">
-      <div id="map" aria-label="Map of Camarines Norte. The same figures are in the ranking, the dossier and the data table." role="region"></div>
       <div class="grain" aria-hidden="true"></div>
 
       <!-- Loader: draws the province's real coastline as the data arrives -->
@@ -56,17 +74,9 @@
       <aside class="index" id="index" aria-labelledby="index-h" data-obstacle>
         <div class="index__head"><h2 id="index-h">Province totals</h2><span>select to map</span></div>
         <div class="index__list" id="rail" role="group" aria-labelledby="index-h"></div>
+        <div class="index__more" id="rail-more" aria-hidden="true" hidden><span></span></div>
         <div class="legend" id="legend"></div>
       </aside>
-
-      <!-- Dossier -->
-      <aside class="panel" id="panel" aria-label="Dossier" data-obstacle>
-        <button type="button" class="panel__grip" id="panel-grip" aria-expanded="false" aria-controls="panel-body" aria-label="Expand the dossier"><i></i></button>
-        <div class="panel__scroll" id="panel-body" tabindex="-1"></div>
-      </aside>
-
-      <!-- Ranking strip -->
-      <section class="rank" id="rank" aria-label="Municipality ranking" data-obstacle></section>
 
       <!-- Map controls -->
       <section class="mapctl" aria-label="Map view">
@@ -82,6 +92,21 @@
         <button type="button" class="mapscale__north" id="btn-north" aria-label="Turn the map north up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 7.5 19 12 15.5 16.5 19z"/><text x="12" y="2" text-anchor="middle">N</text></svg></button>
         <div class="mapscale__s" aria-hidden="true"><span class="mapscale__bar"></span><span class="mapscale__t"></span></div>
       </div>
+
+      <!-- The map (in tab order after its controls; the same figures are in the ranking, dossier and table) -->
+      <div id="map" aria-label="Map of Camarines Norte. The same figures are in the ranking, the dossier and the data table." role="region"></div>
+
+      <!-- Dossier -->
+      <!-- On mid-width screens the dossier waits in a drawer; this card names what it holds -->
+      <button type="button" class="peek" id="peek" aria-controls="panel" aria-expanded="false"><span class="peek__t" id="peek-t"></span><span class="peek__go">Dossier <span aria-hidden="true">→</span></span></button>
+      <aside class="panel" id="panel" aria-label="Dossier" data-obstacle>
+        <button type="button" class="panel__close" id="panel-close" aria-label="Close the dossier">Close <span aria-hidden="true">→</span></button>
+        <button type="button" class="panel__grip" id="panel-grip" aria-expanded="false" aria-controls="panel-body" aria-label="Expand the dossier"><i></i></button>
+        <div class="panel__scroll" id="panel-body" tabindex="-1"></div>
+      </aside>
+
+      <!-- Ranking strip -->
+      <section class="rank" id="rank" aria-label="Municipality ranking" data-obstacle></section>
 
       <!-- Tooltip -->
       <div class="tip" id="tip" aria-hidden="true"></div>
@@ -120,6 +145,10 @@
           <div class="modal__head">
             <h2 id="table-h">Camarines Norte <em>the full ledger</em></h2>
             <div class="modal__tools">
+              <div class="legend__scope ledger__level" role="group" aria-label="Rows">
+                <button type="button" data-level="mun" aria-pressed="true">12 municipalities</button>
+                <button type="button" data-level="bgy" aria-pressed="false">All barangays</button>
+              </div>
               <button type="button" class="act" id="dl-csv">Download CSV</button>
               <button type="button" class="act" id="dl-json">Download JSON</button>
               <button type="button" class="act act--ink" id="table-close">Close</button>

@@ -161,7 +161,7 @@ export const METRICS = [
   { id: "water", key: "5", label: "Water sources", short: "Status of water sources", icon: "water", categorical: true, bgy: "water" },
   { id: "value", key: "6", label: "Crop value lost", short: "Value of agricultural & fishery losses", icon: "value", fmt: fmt.peso, fmtShort: fmt.pesoShort },
   { id: "area", key: "7", label: "Farmland affected", short: "Agricultural area affected (ha)", icon: "area", fmt: fmt.ha, fmtShort: (v) => (v == null ? "—" : `${fmt.compact(v)} ha`), fmtLabel: fmt.ha, bgy: "partialHa" },
-  { id: "needs", key: "8", label: "Needs requested", short: "Interventions requested from the region", icon: "needs", fmt: (v) => (v == null ? "—" : `${v} item${v === 1 ? "" : "s"}`), fmtShort: (v) => (v == null ? "—" : String(v)) },
+  { id: "needs", key: "8", label: "Requests listed", short: "Request lines sent to the region (a count of lines, not of need)", icon: "needs", fmt: (v) => (v == null ? "—" : `${v} line${v === 1 ? "" : "s"}`), fmtShort: (v) => (v == null ? "—" : String(v)) },
 ];
 export const METRIC = Object.fromEntries(METRICS.map((m) => [m.id, m]));
 
@@ -189,9 +189,17 @@ function enrich(all) {
     f.properties.bbox = bb;
     if (b) b.bbox = bb;
   }
+  const ptsByMun = new Map();
+  for (const f of all.bgyPts?.features ?? []) {
+    const k = f.properties.mun;
+    if (!ptsByMun.has(k)) ptsByMun.set(k, []);
+    ptsByMun.get(k).push(f);
+  }
   for (const f of all.mun.features) {
     const m = byPsgc.get(f.properties.psgc);
-    if (m) m.bbox = bbox(f.geometry);
+    if (!m) continue;
+    m.bbox = bbox(f.geometry);
+    Object.assign(m, frameOf(f.geometry, ptsByMun.get(m.psgc) ?? [], bgyByPsgc));
   }
   for (const m of muns) m.flags = qualityFlags(m);
   const totals = {};
@@ -224,8 +232,22 @@ function qualityFlags(m) {
     const list = names.length === 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
     for (const k of ks) add(k, `${list[0].toUpperCase() + list.slice(1)} are all ${fmt.int(val)}: the same figure in columns that count different things, possibly copied across.`);
   }
+  // the municipal total should be the sum of its own barangay rows; when it is not, say what they
+  // do add up to, and whether that sum is another column's figure (a sign of a shifted column)
+  for (const [k, label] of HEADCOUNT) {
+    const f = METRIC[k]?.bgy;
+    const rows = f ? m.barangays.map((b) => b[f]?.value).filter((x) => typeof x === "number") : [];
+    if (!rows.length || v[k] == null) continue;
+    const sum = rows.reduce((a, b) => a + b, 0);
+    if (Math.abs(sum - v[k]) < 0.5) continue;
+    const twin = HEADCOUNT.find(([o]) => o !== k && v[o] != null && Math.abs(v[o] - sum) < 0.5);
+    add(k, `The barangay rows add up to ${fmt.int(sum)}, not ${fmt.int(v[k])}${twin ? `; ${fmt.int(sum)} is the ${twin[1]} figure, so a column may have shifted` : ""}.`);
+  }
   return flags;
 }
+// Quoting the sheet exactly, typing slips included, marked the way an editor would.
+const SIC = /\b(Asssistance|pimping|submercible|Tucks)\b|(\bki)$/g;
+export const sic = (text) => esc(text).replace(SIC, (w) => `${w}<span class="sic" title="as written in the sheet">[sic]</span>`);
 export const flagsFor = (m, metricId) => m.flags?.[metricId] ?? [];
 
 export function munValue(m, metricId) {
@@ -239,6 +261,41 @@ export function bgyValue(b, metricId) {
 }
 export function hasBgyData(m, metricId) {
   return m.barangays.some((b) => bgyValue(b, metricId) != null);
+}
+
+// ------------------------------------------------------------------ island-aware framing
+// A municipality's full outline can include islands far offshore (Vinzons reaches out to the
+// Calaguas group, Paracale to Macolabo). Framing that whole box shrinks the mainland, where nearly
+// every barangay is, to a corner. So the camera frames the core: the largest land mass plus every
+// barangay point near the others. A barangay counts as outlying only if it is both far from the
+// rest (over 4.2 times the median distance from their median point) and off the main land mass;
+// outliers are kept as `away`, so the map can point to them from the edge of the view.
+function frameOf(geom, pts, bgyByPsgc) {
+  const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.type === "MultiPolygon" ? geom.coordinates : [];
+  if (!pts.length || !polys.length) return { frame: bbox(geom), away: null };
+  const ring = (p) => p[0];
+  const area = (r) => { let s = 0; for (let i = 0; i < r.length - 1; i++) s += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return Math.abs(s / 2); };
+  const boxOf = (cs) => cs.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [Infinity, Infinity, -Infinity, -Infinity]);
+  const inBox = (b, [x, y], e = 0) => x >= b[0] - e && x <= b[2] + e && y >= b[1] - e && y <= b[3] + e;
+  const main = polys.reduce((a, p) => (area(ring(p)) > area(ring(a)) ? p : a));
+  const mainBox = boxOf(ring(main));
+  const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const xy = pts.map((f) => f.geometry.coordinates);
+  const cx = med(xy.map((p) => p[0])), cy = med(xy.map((p) => p[1])), k = Math.cos((cy * Math.PI) / 180);
+  const dist = xy.map(([x, y]) => Math.hypot((x - cx) * k, y - cy));
+  const md = med(dist) || 1e-6;
+  const isAway = xy.map((p, i) => dist[i] > 4.2 * md && !inBox(mainBox, p, 0.01));
+  const core = xy.filter((_, i) => !isAway[i]);
+  const keep = polys.filter((p) => p === main || core.some((q) => inBox(boxOf(ring(p)), q)));
+  const frame = boxOf([...keep.map(ring).flat(), ...core]);
+  const awayPts = pts.filter((_, i) => isAway[i]);
+  if (!awayPts.length) return { frame, away: null };
+  const ab = boxOf(awayPts.map((f) => f.geometry.coordinates));
+  const bgys = awayPts.map((f) => bgyByPsgc.get(f.properties.psgc)).filter(Boolean);
+  const center = [(ab[0] + ab[2]) / 2, (ab[1] + ab[3]) / 2];
+  // how far the group lies from the nearest core barangay, for the pointer's caption
+  const km = Math.round(Math.min(...core.map(([x, y]) => Math.hypot((x - center[0]) * k, y - center[1]))) * 111.2);
+  return { frame, away: { box: ab, center, bgys, km } };
 }
 
 export function bbox(g) {

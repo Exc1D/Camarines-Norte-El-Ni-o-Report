@@ -53,9 +53,9 @@ export function createLabels(map, { obstacles }) {
   }
 
   // candidate offsets for the label box's top-left corner, relative to the anchor
-  function candidates(it) {
+  function candidates(it, geo) {
     const { w, h } = it;
-    const g = it.kind === "place" ? 0 : 7;
+    const g = it.kind === "place" ? 0 : geo?.gap ?? 7;
     if (it.kind === "place") return [[-w / 2, -h / 2]];
     if (it.kind === "note") {
       const out = [];
@@ -63,6 +63,7 @@ export function createLabels(map, { obstacles }) {
       return out;
     }
     const near = [
+      ...(geo?.up ? [[-w / 2, -h - g], [4, -h - g], [-w - 4, -h - g]] : []), // a column: on top of it
       [-w / 2, g], // below, centred
       [6, g - 2], [-w - 6, g - 2], // below right / left
       [g + 6, -h / 2], [-w - g - 6, -h / 2], // beside
@@ -103,17 +104,23 @@ export function createLabels(map, { obstacles }) {
     const inside = (p, r) => p.x >= r.l && p.x <= r.r && p.y >= r.t && p.y <= r.b;
     const out = [];
     // every data anchor is a small keep-out zone, so a label does not sit on someone else's mark
-    const marks = [];
+    // A mark's real footprint on screen (a 3D column's whole silhouette, a circle's disc) comes
+    // from markBox() when the map provides it; otherwise a small square round the anchor.
+    const marks = [], geos = new Map();
     for (const it of order) {
       if (it.kind !== "mun" && it.kind !== "bgy") continue;
+      const geo = it.markBox?.() ?? null;
+      geos.set(it, geo);
       const p = map.project(it.lngLat);
-      marks.push({ id: it.id, l: p.x - 9, t: p.y - 9, r: p.x + 9, b: p.y + 9 });
+      marks.push({ id: it.id, ...(geo?.box ?? { l: p.x - 9, t: p.y - 9, r: p.x + 9, b: p.y + 9 }) });
     }
     for (const it of order) {
-      const p = map.project(it.lngLat);
-      const visible = p.x > -20 && p.y > -20 && p.x < W + 20 && p.y < H + 20 && !blocks.some((r) => inside(p, r)) && !(it.minZoom && map.getZoom() < it.minZoom);
+      const base = map.project(it.lngLat);
+      const visible = base.x > -20 && base.y > -20 && base.x < W + 20 && base.y < H + 20 && !blocks.some((r) => inside(base, r)) && !(it.minZoom && map.getZoom() < it.minZoom);
       if (!visible) { out.push([it, null]); continue; }
-      const cands = candidates(it);
+      const geo = geos.get(it);
+      const p = geo?.anchor ?? base; // a column is labelled from its top
+      const cands = candidates(it, geo);
       const order2 = it.prev != null && it.prev < cands.length ? [it.prev, ...cands.keys()] : [...cands.keys()];
       let best = null, bestCost = Infinity, bestHit = Infinity;
       const data = it.kind === "mun" || it.kind === "bgy";
@@ -125,7 +132,7 @@ export function createLabels(map, { obstacles }) {
         for (const r of blocks) hit += overlap(box, r) * 50;
         for (const q of placed) hit += overlap(box, q) * 10;
         if (data) {
-          for (const q of marks) if (q.id !== it.id) hit += overlap(box, q) * 0.6;
+          for (const q of marks) hit += overlap(box, q) * (q.id === it.id ? 1.5 : 4); // never on another's mark
           // a leader that crosses another leader, or runs under a label, reads as the wrong pairing
           const sg = leaderOf(p, box);
           if (Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 13) {
@@ -142,6 +149,11 @@ export function createLabels(map, { obstacles }) {
       }
       bestCost = bestHit;
       if (bestCost > 0 && it.droppable) { out.push([it, null]); continue; }
+      // a neighbour's name only helps beside its place: one that would need a long leader is left out
+      if (it.droppable && it.kind === "quiet" && best) {
+        const sg = leaderOf(p, best.box);
+        if (Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 44) { out.push([it, null]); continue; }
+      }
       it.prev = best.k;
       placed.push(best.box);
       if (it.kind === "mun" || it.kind === "bgy") { const sg = leaderOf(p, best.box); if (Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 13) leaders.push(sg); }

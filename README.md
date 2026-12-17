@@ -44,7 +44,7 @@ or `Space` skips it.
 ## What you can do
 
 - **Eight metrics**: farmers & fisherfolk, people, families, illness cases, water-source status,
-  crop value lost, farmland affected, needs requested. Use keys `1`–`8` or the index on the left,
+  crop value lost, farmland affected, request lines (a count of lines in the sheet, not a measure of need). Use keys `1`–`8` or the index on the left,
   which shows each province-wide figure and how many of the 12 LGUs reported it.
 - **Drill down** from province → municipality → barangay. Every municipality reported in the sheet
   has a dossier: State of Calamity resolution, impact figures, crop losses, health, issues by
@@ -53,13 +53,19 @@ or `Space` skips it.
   data, not typed in by hand.
 - **Search** (`/` or `Ctrl/⌘ K`) any of the 12 municipalities and 280 listed barangays. It also finds
   the sheet's own spellings ("Sta Rosa Norte", "Kanluran").
-- **Table view** (`T`) with **CSV / JSON download** of the cleaned data.
+- **Table view** (`T`) with **CSV / JSON download** of the cleaned data. The CSV keeps each
+  figure's source cell and keeps municipal area affected apart from barangay partial damage.
 - **Shareable links**: the URL keeps the view, e.g. `#/jose-panganiban?m=cases`.
 - `←`/`→` steps through municipalities, `Esc` backs out, and the 2D/3D, relief and satellite
   toggles are on the map.
 - **Back and Forward work**: opening a place adds a history entry; changing the measure does not.
 - **Data checks**: figures that look like typing artefacts (a 0 entered beside 1,866 farmers, the same
-  number copied across columns that count different things) carry a flag and an explanation.
+  number copied across columns that count different things, a municipal total that its own
+  barangay rows do not add up to) carry a flag and an explanation, on the map, in the index, in the
+  dossier and in the briefing's prose. Slips quoted from the sheet are marked [sic].
+- **Island-aware camera**: municipalities with far islands (Vinzons' Calaguas barangays, Paracale's
+  Macolabo) are framed on their core, and a pointer at the edge of the view names the offshore
+  barangays, says how far out they are, carries their share of the figure and takes you there.
 - Works on phones: the dossier becomes a bottom sheet you can drag between three heights.
   Landscape phones get a side-by-side layout. Keyboard and screen-reader use are supported
   throughout: labelled controls, a live region, focus that returns where it came from, and
@@ -72,12 +78,14 @@ The sheet is a hand-made report, so the pipeline is explicit rather than clever:
 - **Every figure carries its source cell.** The small tags (`K8`, `F280`, …) show where a number was
   read, so anyone can check it against the workbook.
 - **Blank is not zero.** Missing values are shown as *not reported* and drawn hatched on the map.
-  Totals add only the municipalities that reported.
+  Totals are the sum of the figures reported; the index says how many LGUs that is and how many
+  of those figures are flagged. They are not called bounds: a flagged figure may be too high.
 - **Data quirks are documented, not hidden.** Examples:
   - Mercedes' summary sits on an unlabelled row.
   - San Lorenzo Ruiz, San Vicente and Talisay type municipal facts on a barangay row.
   - Labo's corn loss is typed "9,832.800.00".
-  - Capalonga reports 5,252 farmers, but its barangay rows add up to 5,165.
+  - Capalonga reports 5,252 farmers, but its barangay rows add up to 5,165, its families figure
+    (flagged automatically).
   - These appear as notes in the dossiers.
 - **Barangays matched to official PSGC codes.** Sheet spellings ("Sta Cruz", "Bagong Silang 1",
   "Silangan/Kanluran") are mapped to official names. The build fails if any barangay doesn't match.

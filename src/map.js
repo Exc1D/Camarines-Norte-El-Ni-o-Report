@@ -211,10 +211,18 @@ export function createMap(container, { provinceLines, flat = false }) {
       features: bgy.features.filter((f) => bgyPoint.has(f.properties.psgc)).map((f) => circle(bgyPoint.get(f.properties.psgc), bgyR.get(f.properties.mun), { psgc: f.properties.psgc, mun: f.properties.mun }, 18)),
     });
     const bgyMaxH = new Map(muns.map((m) => {
-      const bb = m.bbox;
+      const bb = m.frame ?? m.bbox;
       const span = Math.min(metres([bb[0], bb[1]], [bb[2], bb[1]]), metres([bb[0], bb[1]], [bb[0], bb[3]]));
       return [m.psgc, Math.max(2500, span * 0.42)];
     }));
+    // On the province-wide scale one barangay value must look the same in every municipality, so
+    // height and circle size use one reference for all of them (the median of the local ones).
+    const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    const PROV_BGY_H = median([...bgyMaxH.values()]);
+    const PROV_BGY_DISC = median([...bgyR.values()]) * 3.2;
+    const bgyHeightRef = (m) => (state.scope === "province" ? PROV_BGY_H : bgyMaxH.get(m.psgc));
+    const bgyDiscRef = (m) => (state.scope === "province" ? PROV_BGY_DISC : bgyR.get(m.psgc) * 3.2);
+    const discR = new Map(); // current circle radius (m) per mark, for the label engine
 
     // -------------------------------------------------------------- heights (tweened)
     const key = (src, id) => `${src}:${id}`;
@@ -283,7 +291,9 @@ export function createMap(container, { provinceLines, flat = false }) {
         let h = v === 0 ? ZERO_H : Math.max(120, (v / sc.max) * MUN_MAX_H);
         if (!state.revealed) h = 120;
         setH("munCols", m.psgc, h, ripple ? rippleDelay(munPoint.get(m.psgc)) : 0, ripple ? 1500 : 900);
-        munFeatures.push(circle(munPoint.get(m.psgc), v === 0 ? 400 : Math.max(500, Math.sqrt(v / sc.max) * MUN_DISC_R), { psgc: m.psgc, ci, v }, 48));
+        const rr = v === 0 ? 400 : Math.max(500, Math.sqrt(v / sc.max) * MUN_DISC_R);
+        discR.set(`m${m.psgc}`, rr);
+        munFeatures.push(circle(munPoint.get(m.psgc), rr, { psgc: m.psgc, ci, v }, 48));
       }
       munFeatures.sort((a, b) => b.properties.v - a.properties.v);
       map.getSource("munDiscs").setData({ type: "FeatureCollection", features: munFeatures });
@@ -295,7 +305,7 @@ export function createMap(container, { provinceLines, flat = false }) {
       const rows = new Map(sel ? sel.barangays.filter((b) => b.psgc).map((b) => [b.psgc, b]) : []);
       const naB = [], bgyFeatures = [], showIds = [];
       const fresh = showBgy && state.shownBgyFor !== sel.psgc;
-      const maxH = sel ? bgyMaxH.get(sel.psgc) : 0;
+      const maxH = sel ? bgyHeightRef(sel) : 0;
       ids.forEach((id, i) => {
         const b = rows.get(id);
         const v = b ? bgyValue(b, mt) : null;
@@ -307,7 +317,9 @@ export function createMap(container, { provinceLines, flat = false }) {
         const h = v === 0 ? ZERO_H * 0.6 : Math.max(40, (v / sc.max) * maxH);
         if (fresh) jumpH("bgyCols", id, 0);
         setH("bgyCols", id, h, fresh ? 80 + i * 14 : 0, 850);
-        bgyFeatures.push(circle(bgyPoint.get(id), v === 0 ? 60 : Math.max(70, Math.sqrt(v / sc.max) * bgyR.get(sel.psgc) * 3.2), { psgc: id, ci, v }, 40));
+        const rr = v === 0 ? 60 : Math.max(70, Math.sqrt(v / sc.max) * bgyDiscRef(sel));
+        discR.set(`b${id}`, rr);
+        bgyFeatures.push(circle(bgyPoint.get(id), rr, { psgc: id, ci, v }, 40));
       });
       bgyFeatures.sort((a, b) => b.properties.v - a.properties.v);
       map.getSource("bgyDiscs").setData({ type: "FeatureCollection", features: bgyFeatures });
@@ -342,6 +354,123 @@ export function createMap(container, { provinceLines, flat = false }) {
 
     // -------------------------------------------------------------- labels
     const labels = createLabels(map, { obstacles: uiRects });
+
+    // -------------------------------------------------------------- offshore pointer
+    // Framing the core leaves a municipality's far islands (Vinzons' Calaguas barangays, Paracale's
+    // Macolabo) beyond the edge of the view. Rather than shrink the mainland to fit them, a pointer
+    // waits on the edge of the free area, aimed at them: it names them, says how far out they are,
+    // carries their share of the figure on show and takes the camera there. Once there, it turns
+    // round and leads back to the mainland.
+    const awayEl = document.createElement("button");
+    awayEl.type = "button";
+    awayEl.className = "away";
+    awayEl.hidden = true;
+    awayEl.innerHTML = '<svg class="away__arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"/></svg><span class="away__txt"></span>';
+    map.getContainer().appendChild(awayEl);
+    let awayTarget = null;
+    awayEl.addEventListener("click", () => {
+      if (!awayTarget) return;
+      const m = awayTarget.m;
+      if (awayTarget.back) { flyToMun(m); on.view?.(); }
+      else flyToAway(m);
+    });
+    function awayContent() {
+      const m = state.sel, v = state.view;
+      const back = v.kind === "away" || (v.kind === "bgy" && m.away.bgys.includes(v.b));
+      const mt = METRIC[state.metric];
+      const names = m.away.bgys.map((b) => b.name);
+      const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+      if (back) {
+        const f = frameOf(m);
+        return { m, back, center: [(f[0] + f[2]) / 2, (f[1] + f[3]) / 2], html: `<b>Back to ${esc(m.name)}</b><small>mainland, ${m.away.km} km</small>`, label: `Back to the ${m.name} mainland, ${m.away.km} kilometres away` };
+      }
+      const vals = m.away.bgys.map((b) => bgyValue(b, state.metric)).filter((x) => x != null);
+      let fig = "";
+      if (!mt.categorical && vals.length && mt.fmtShort) fig = `${mt.fmtShort(vals.reduce((a, b) => a + b, 0))} ${mt.id === "farmers" ? "farmers" : mt.id === "individuals" ? "people" : mt.id === "families" ? "families" : mt.id === "cases" ? "cases" : ""}`.trim();
+      const many = names.length > 1;
+      const head = many ? `${names.length} island barangays` : esc(names[0]);
+      return {
+        m, back, center: m.away.center,
+        html: `<b>${head}</b><small>${m.away.km} km offshore${fig ? ` · ${esc(fig)}` : ""}</small>${many ? `<small class="away__names">${esc(list)}</small>` : ""}`,
+        label: `Show ${list}, ${many ? `${names.length} island barangays` : "an island barangay"} of ${m.name}, ${m.away.km} kilometres offshore${fig ? `; ${fig}` : ""}`,
+      };
+    }
+    let awayKey = "";
+    function updateAway() {
+      const m = state.sel, v = state.view;
+      const want = state.introDone && m?.away && ["mun", "away", "bgy"].includes(v?.kind) && !document.body.classList.contains("is-story");
+      if (!want) { awayEl.hidden = true; awayTarget = null; return; }
+      const c = awayContent();
+      const key = `${m.psgc}|${c.back}|${state.metric}`;
+      if (key !== awayKey) {
+        awayKey = key;
+        awayEl.querySelector(".away__txt").innerHTML = c.html;
+        awayEl.setAttribute("aria-label", c.label);
+        awayEl.classList.toggle("is-back", c.back);
+      }
+      awayTarget = c;
+      placeAway();
+    }
+    function placeAway() {
+      if (!awayTarget) return;
+      const pad = panelPad(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+      const R = { l: pad.left, t: pad.top, r: W - pad.right, b: H - pad.bottom };
+      const mid = { x: (R.l + R.r) / 2, y: (R.t + R.b) / 2 };
+      const p = map.project(awayTarget.center);
+      const back = map.unproject(p);
+      const inFront = Math.hypot(back.lng - awayTarget.center[0], back.lat - awayTarget.center[1]) < 0.01;
+      if (inFront && p.x > R.l && p.x < R.r && p.y > R.t && p.y < R.b) { awayEl.hidden = true; return; }
+      // aim: a short step from the middle of the view towards the target, safe even when the
+      // target itself lies past the horizon of a tilted map
+      const c0 = map.unproject([mid.x, mid.y]);
+      const step = [c0.lng + (awayTarget.center[0] - c0.lng) * 0.04, c0.lat + (awayTarget.center[1] - c0.lat) * 0.04];
+      const q = map.project(step);
+      let dx = q.x - mid.x, dy = q.y - mid.y;
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len; dy /= len;
+      awayEl.hidden = false;
+      const w = awayEl.offsetWidth, h = awayEl.offsetHeight;
+      // where the ray from the middle leaves the free area, pulled in by half the pointer's size
+      const hw = Math.max(1, (R.r - R.l) / 2 - w / 2 - 6), hh = Math.max(1, (R.b - R.t) / 2 - h / 2 - 6);
+      const t = Math.min(Math.abs(dx) > 1e-6 ? hw / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? hh / Math.abs(dy) : Infinity);
+      awayEl.style.transform = `translate(${(mid.x + dx * t - w / 2).toFixed(1)}px, ${(mid.y + dy * t - h / 2).toFixed(1)}px)`;
+      awayEl.style.setProperty("--a", `${Math.atan2(dy, dx).toFixed(3)}rad`);
+      awayEl.classList.toggle("is-left", dx < -0.35);
+    }
+    map.on("move", placeAway);
+    // Screen position of a point at an altitude. MapLibre projects only the ground, so this
+    // rebuilds its perspective camera (same field of view, pitch and padded centre): the ground
+    // point is lifted back into camera space, raised, and projected again.
+    function projectAt(ll, alt) {
+      const p0 = map.project(ll);
+      const th = (map.getPitch() * Math.PI) / 180;
+      if (!alt || th < 1e-3) return p0;
+      const cv = map.getCanvas(), W = cv.clientWidth, H = cv.clientHeight, pad = map.getPadding();
+      const cx = pad.left + (W - pad.left - pad.right) / 2, cy = pad.top + (H - pad.top - pad.bottom) / 2;
+      const D = (0.5 * H) / Math.tan(((map.getVerticalFieldOfView() * Math.PI) / 180) / 2);
+      const ux = p0.x - cx, uy = p0.y - cy;
+      const y = (uy * D) / (D * Math.cos(th) + uy * Math.sin(th));
+      const x = (ux * (D - y * Math.sin(th))) / D;
+      const z = alt * pxPerMetre(ll);
+      const depth = Math.max(1, D - y * Math.sin(th) - z * Math.cos(th));
+      return { x: cx + (D / depth) * x, y: cy + (D / depth) * (y * Math.cos(th) - z * Math.sin(th)) };
+    }
+    const pxPerMetre = (ll) => (512 * 2 ** map.getZoom()) / (40075016.686 * Math.cos((ll[1] * Math.PI) / 180));
+    // what a label must keep clear of, and where it hangs from: a column's whole silhouette (the
+    // label sits on its top), or a circle's disc
+    function markGeo(lid, src, id, ll, footR) {
+      const base = map.project(ll), k = pxPerMetre(ll);
+      if (!state.flat) {
+        const h = state.heights.get(key(src, id)) ?? 0;
+        if (h <= 0) return null;
+        const top = projectAt(ll, h), r = Math.max(3, footR * k);
+        return { box: { l: Math.min(base.x, top.x) - r, r: Math.max(base.x, top.x) + r, t: top.y - r * 0.6, b: base.y + r * 0.6 }, anchor: top, gap: 4, up: true };
+      }
+      const rr = discR.get(lid);
+      if (!rr) return null;
+      const r = rr * k;
+      return { box: { l: base.x - r, r: base.x + r, t: base.y - r, b: base.y + r }, anchor: base, gap: r + 4 };
+    }
     const flagIcon = '<svg class="lb__flag" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 11V1.5M2.5 2h6.5l-1.6 2.4L9 6.8H2.5"/></svg>';
     const statusIcon = (k) => `<i class="lb__st lb__st--${k}"></i>`;
     function updateLabels() {
@@ -387,6 +516,7 @@ export function createMap(container, { provinceLines, flat = false }) {
         }
         list.push({
           id: `m${m.psgc}`, kind: "mun", lngLat: munPoint.get(m.psgc), priority: pri + (isSel ? 5000 : 0), cls: cls + (tight ? " lb--tight" : ""),
+          markBox: cat ? null : () => markGeo(`m${m.psgc}`, "munCols", m.psgc, munPoint.get(m.psgc), MUN_R),
           html: `<span class="lb__v">${val}${flagged ? flagIcon : ""}</span>${!tight || cat || isSel || named.has(m) ? `<span class="lb__n">${esc(nameOf(m.name))}</span>` : ""}`,
         });
       }
@@ -399,11 +529,14 @@ export function createMap(container, { provinceLines, flat = false }) {
         const n = phone ? 5 : 9;
         const chosen = cat ? ranked.filter((x) => x.b.waterKey === "critical").slice(0, n) : ranked.slice(0, n);
         if (state.selBgy && !chosen.some((x) => x.b === state.selBgy) && bgyPoint.has(state.selBgy.psgc)) chosen.push({ b: state.selBgy, v: bgyValue(state.selBgy, state.metric) });
+        // offshore barangays are few and far apart: they always carry a label, so the islands
+        // explain themselves when the camera goes there
+        for (const b of sel.away?.bgys ?? []) if (!chosen.some((x) => x.b === b) && bgyPoint.has(b.psgc)) chosen.push({ b, v: bgyValue(b, state.metric) });
         for (const { b, v } of chosen) {
           const val = cat ? `${statusIcon(b.waterKey)}${esc(WATER[b.waterKey].label)}` : v == null ? "Not reported" : esc(mt.fmtShort(v));
           const isSelB = state.selBgy === b;
           list.push({
-            id: `b${b.psgc}`, kind: "bgy", lngLat: bgyPoint.get(b.psgc), priority: 3000 + (isSelB ? 2000 : 0) + (cat ? WATER[b.waterKey].rank : v / (state.scaleInfo.max || 1)) * 100,
+            id: `b${b.psgc}`, kind: "bgy", lngLat: bgyPoint.get(b.psgc), markBox: cat ? null : () => markGeo(`b${b.psgc}`, "bgyCols", b.psgc, bgyPoint.get(b.psgc), bgyR.get(sel.psgc)), priority: 3000 + (isSelB ? 2000 : 0) + (cat ? WATER[b.waterKey].rank : v / (state.scaleInfo.max || 1)) * 100,
             cls: isSelB ? "is-sel" : "", html: `<span class="lb__v">${val}</span><span class="lb__n">${esc(b.name)}</span>`,
           });
         }
@@ -420,6 +553,7 @@ export function createMap(container, { provinceLines, flat = false }) {
         }
       }
       labels.set(list);
+      updateAway();
     }
 
     // -------------------------------------------------------------- scale bar + north arrow
@@ -478,34 +612,63 @@ export function createMap(container, { provinceLines, flat = false }) {
       on.hover?.(hit, e.originalEvent);
     });
     map.getCanvas().addEventListener("mouseleave", () => { setHoverBgy(null); setHoverMun(null); on.hover?.({}, null); });
-    map.on("click", (e) => { if (state.introDone) on.click?.(pick(e.point)); });
+    // a click made while the columns are still rising is kept and acted on once they settle,
+    // rather than silently dropped
+    let pendingClick = null;
+    map.on("click", (e) => {
+      const hit = pick(e.point);
+      if (state.introDone) on.click?.(hit);
+      else if (hit.mun) pendingClick = hit;
+    });
 
     // -------------------------------------------------------------- camera
     // Moves are not marked "essential": with reduced motion the browser setting turns them into cuts.
     function flyOverview(opts = {}) {
       state.view = { kind: "overview" };
       map.flyTo({ ...camFor(pb), duration: opts.duration ?? 1600, curve: 1.3 });
+      updateAway();
     }
+    // the core frame (mainland plus the barangays near each other); offshore groups are reached
+    // through the edge pointer below
+    const frameOf = (m) => m.frame ?? m.bbox;
+    // an island group can be a single point: give its frame a sensible minimum size (about 9 km)
+    const grow = (b, min = 0.08) => {
+      const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, w = Math.max(min, (b[2] - b[0]) * 1.5) / 2, h = Math.max(min, (b[3] - b[1]) * 1.5) / 2;
+      return [cx - w, cy - h, cx + w, cy + h];
+    };
     function flyToMun(m, opts = {}) {
       state.view = { kind: "mun", m };
-      map.flyTo({ ...camFor(m.bbox, { pitch: 54, bearing: opts.bearing ?? -18, zoomAdj: -0.05 }), duration: opts.duration ?? 1600, curve: 1.4 });
+      map.flyTo({ ...camFor(frameOf(m), { pitch: 54, bearing: opts.bearing ?? -18, zoomAdj: -0.05 }), duration: opts.duration ?? 1600, curve: 1.4 });
+      updateAway();
+    }
+    function flyToAway(m, opts = {}) {
+      if (!m.away) return flyToMun(m, opts);
+      state.view = { kind: "away", m };
+      map.flyTo({ ...camFor(grow(m.away.box), { pitch: 54, bearing: -18 }), duration: opts.duration ?? 1500, curve: 1.4 });
+      updateAway();
     }
     function flyToBgy(b) {
-      // keep the whole municipality in frame and lean towards the barangay: context stays readable
+      // keep the municipality (or the island group the barangay belongs to) in frame and lean
+      // towards the barangay: context stays readable
       const m = b.mun;
       if (!b.bbox || !m?.bbox) return;
       state.view = { kind: "bgy", b };
-      const bb = m.bbox, cx = (b.bbox[0] + b.bbox[2]) / 2, cy = (b.bbox[1] + b.bbox[3]) / 2;
-      const w = (bb[2] - bb[0]) * 0.42, h = (bb[3] - bb[1]) * 0.42;
+      const offshore = m.away?.bgys.includes(b);
+      const bb = offshore ? grow(m.away.box) : frameOf(m), cx = (b.bbox[0] + b.bbox[2]) / 2, cy = (b.bbox[1] + b.bbox[3]) / 2;
+      const k = offshore ? 0.5 : 0.42, w = (bb[2] - bb[0]) * k, h = (bb[3] - bb[1]) * k;
       map.flyTo({ ...camFor([cx - w, cy - h, cx + w, cy + h], { pitch: 54, bearing: -22 }), duration: 1300 });
+      updateAway();
     }
     function refit() {
       const v = state.view;
-      const cam = v.kind === "mun" ? camFor(v.m.bbox, { pitch: map.getPitch() || 54, bearing: map.getBearing() }) : v.kind === "bgy" ? null : camFor(pb, { pitch: map.getPitch() || 50, bearing: map.getBearing() });
+      const look = { pitch: map.getPitch() || 54, bearing: map.getBearing() };
+      const cam = v.kind === "mun" ? camFor(frameOf(v.m), look) : v.kind === "away" ? camFor(grow(v.m.away.box), look) : v.kind === "bgy" ? null : camFor(pb, { pitch: map.getPitch() || 50, bearing: map.getBearing() });
       if (cam) map.jumpTo(cam);
       else if (v.kind === "bgy") flyToBgy(v.b);
       labels.refresh();
+      updateAway();
     }
+
 
     // -------------------------------------------------------------- the reveal
     // Called once the loader has drawn the coastline: municipal lines fade in, the sheet tilts
@@ -531,14 +694,16 @@ export function createMap(container, { provinceLines, flat = false }) {
         state.revealed = !fast;
         refresh({ ripple: !fast });
         state.revealed = true;
-        if (!fast) await sleep(1800);
+        if (!fast) await sleep(1300);
         state.introDone = true;
         refresh();
+        if (pendingClick) { on.click?.(pendingClick); pendingClick = null; }
       };
     }
 
     // -------------------------------------------------------------- optional layers
     async function setRelief(onOff) {
+      failures.dem = 0;
       if (onOff && !map.getSource("sea")) {
         map.addSource("sea", { type: "geojson", data: dataUrl("sea.geojson"), tolerance: 0 });
         // the sea mask sits above the shading, so relief stops at the shoreline
@@ -556,7 +721,23 @@ export function createMap(container, { provinceLines, flat = false }) {
     }
     function setSat(onOff) {
       map.setLayoutProperty("sat", "visibility", onOff ? "visible" : "none");
+      failures.sat = 0;
     }
+    map.on("moveend", () => on.view?.());
+    map.once("idle", () => on.view?.());
+    // optional imagery comes from other hosts; when it cannot load, say so and switch it off
+    // rather than leave a pressed button that changes nothing
+    const failures = { sat: 0, dem: 0 };
+    map.on("error", (e) => {
+      const id = e?.sourceId;
+      if (!(id in failures)) return;
+      const layer = id === "sat" ? "sat" : "hillshade";
+      if (map.getLayoutProperty(layer, "visibility") !== "visible") return;
+      if (++failures[id] === 3) {
+        if (id === "sat") setSat(false); else setRelief(false);
+        on.fail?.(id === "sat" ? "sat" : "relief");
+      }
+    });
 
     return {
       map,
@@ -570,6 +751,7 @@ export function createMap(container, { provinceLines, flat = false }) {
         refresh();
         if (fly) m ? flyToMun(m) : flyOverview();
         else state.view = m ? { kind: "mun", m } : { kind: "overview" };
+        updateAway();
       },
       selectBgy(b, { fly = true } = {}) {
         state.selBgy = b;
@@ -577,6 +759,7 @@ export function createMap(container, { provinceLines, flat = false }) {
         updateLabels();
         if (b && fly) flyToBgy(b);
         if (!b && state.sel) state.view = { kind: "mun", m: state.sel };
+        updateAway();
       },
       hoverMun: setHoverMun,
       hoverBgy: setHoverBgy,
@@ -598,6 +781,16 @@ export function createMap(container, { provinceLines, flat = false }) {
       resize() { map.resize(); refit(); },
       relabel: updateLabels,
       bgyName,
+      // how big a value is drawn right now, for the key: circle radius in 2D, column height in
+      // 3D (measured at the centre of the view; perspective makes nearer columns look taller)
+      sizeFor(v) {
+        const sc = state.scaleInfo;
+        if (!sc || sc.categorical || !sc.max) return null;
+        const c = map.getCenter(), ll = [c.lng, c.lat], bgyLvl = sc.level === "bgy";
+        if (state.flat) return { kind: "r", px: Math.sqrt(v / sc.max) * (bgyLvl ? bgyDiscRef(state.sel) : MUN_DISC_R) * pxPerMetre(ll) };
+        const a = map.project(ll), b = projectAt(ll, (v / sc.max) * (bgyLvl ? bgyHeightRef(state.sel) : MUN_MAX_H));
+        return { kind: "h", px: Math.hypot(b.x - a.x, b.y - a.y), w: 2 * (bgyLvl ? bgyR.get(state.sel.psgc) : MUN_R) * pxPerMetre(ll) };
+      },
     };
   }
 
