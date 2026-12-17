@@ -86,6 +86,17 @@ export const fmt = {
   },
   date: (iso) => (iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—"),
 };
+// figures typed inside text ("3,286.80 MT", "241 MT") read at one precision
+const nf4 = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 4 });
+export const tidyNum = (t) => String(t ?? "").replace(/\d[\d,]*(?:\.\d+)?/g, (d) => { const v = +d.replace(/,/g, ""); return Number.isFinite(v) ? nf4.format(v) : d; });
+// map-style abbreviations for tight spaces (Sta. for Santa, S. for San, initials for given names)
+export function abbrev(name) {
+  return name
+    .replace(/^Santa /, "Sta. ")
+    .replace(/^San Lorenzo /, "S.L. ")
+    .replace(/^San /, "S. ")
+    .replace(/^Jose /, "J. ");
+}
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // ------------------------------------------------------------------ water status
@@ -158,9 +169,9 @@ export const DEFAULT_METRIC = "water";
 export const METRICS = [
   { id: "water", key: "1", label: "Water sources", short: "Status of water sources", icon: "water", categorical: true, bgy: "water" },
   { id: "farmers", key: "2", label: "Farmers & fisherfolk", short: "Farmers & fisherfolk affected", icon: "farmers", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "farmers" },
-  { id: "individuals", key: "3", label: "People affected", short: "Individuals affected", icon: "people", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "individuals" },
+  { id: "individuals", key: "3", label: "Individuals affected", short: "Individuals affected", icon: "people", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "individuals" },
   { id: "families", key: "4", label: "Families affected", short: "Families / households affected", icon: "family", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "families" },
-  { id: "cases", key: "5", label: "Illness cases", short: "El Niño-related illness cases", icon: "health", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "cases" },
+  { id: "cases", key: "5", label: "Illness cases", short: "Illness cases in the sheet (all causes listed)", icon: "health", fmt: fmt.int, fmtShort: fmt.compact, fmtLabel: fmt.int, bgy: "cases" },
   { id: "value", key: "6", label: "Crop value lost", short: "Value of agricultural & fishery losses", icon: "value", fmt: fmt.peso, fmtShort: fmt.pesoShort },
   { id: "area", key: "7", label: "Farmland affected", short: "Agricultural area affected (ha)", icon: "area", fmt: fmt.ha, fmtShort: (v) => (v == null ? "—" : `${fmt.compact(v)} ha`), fmtLabel: fmt.ha, bgy: "partialHa" },
   { id: "needs", key: "8", label: "Requests listed", short: "Request lines sent to the region (a count of lines, not of need)", icon: "needs", fmt: (v) => (v == null ? "—" : `${v} line${v === 1 ? "" : "s"}`), fmtShort: (v) => (v == null ? "—" : String(v)) },
@@ -206,6 +217,15 @@ function enrich(all) {
   for (const m of muns) m.flags = qualityFlags(m);
   const totals = {};
   for (const mt of METRICS) totals[mt.id] = muns.reduce((s, m) => s + (m.metrics[mt.id] ?? 0), 0);
+  // the same sums with every flagged figure left out, so a reader can see how much of a total
+  // rests on figures the checks question
+  totals.clean = {};
+  totals.flaggedCount = {};
+  for (const mt of METRICS) {
+    const ok = muns.filter((m) => m.metrics[mt.id] != null && !m.flags[mt.id]?.length);
+    totals.clean[mt.id] = ok.reduce((s, m) => s + m.metrics[mt.id], 0);
+    totals.flaggedCount[mt.id] = muns.filter((m) => m.metrics[mt.id] != null && m.flags[mt.id]?.length).length;
+  }
   totals.critical = muns.filter((m) => m.waterKey === "critical").length;
   totals.needsAmount = muns.reduce((s, m) => s + (m.metrics.needsAmount ?? 0), 0);
   totals.needsItems = muns.reduce((s, m) => s + (m.needs?.length ?? 0), 0);

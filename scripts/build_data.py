@@ -59,7 +59,7 @@ def num(ref: str):
     if v is None:
         return None
     if isinstance(v, (int, float)):
-        return float(v)
+        return round(float(v), 6)  # no binary artefacts (531.8000000000001) in the published file
     s = str(v).strip()
     mult = 1.0
     if re.search(r"\d\s*M\b", s):
@@ -76,7 +76,7 @@ def num(ref: str):
         head, _, tail = digits.rpartition(".")
         digits = head.replace(".", "") + "." + tail
     try:
-        return float(digits) * mult
+        return round(float(digits) * mult, 6)
     except ValueError:
         return None
 
@@ -243,7 +243,7 @@ SPECS.append(dict(
         {"crop": "Corn", "area": "30.72 ha", "areaHa": 30.72, "volume": text("J24"), "value": num("K24"), "src": "I24:K24"},
         {"crop": "Fisheries", "area": "14.0115 PB", "areaHa": None, "volume": text("J31"), "value": num("K31"), "src": "I31:K31"},
     ],
-    area=fact(355.16 + 145.92 + 30.72, "I9:I30", "Rice + high-value crops + corn"),
+    area=fact(round(355.16 + 145.92 + 30.72, 2), "I9:I30", "Rice + high-value crops + corn"),
     health=health_from([
         (None, "M9", "Dengue fever"), (None, "M10", "Amoebiasis"),
         (None, "M11", "Giardiasis"), (None, "M13", "Infectious gastroenteritis & colitis"),
@@ -278,7 +278,8 @@ SPECS.append(dict(
     name="JOSE PANGANIBAN",
     families=nfact("D88"), individuals=nfact("E88"), farmers=nfact("F88"),
     health=health_from([(None, "M88", "Dengue")], period="as of November 2, 2026", total=nfact("M88")),
-    healthNote=tfact("L88"),
+    # the cell stops mid-sentence in the sheet itself; say so, so the cut is not read as ours
+    healthNote={**tfact("L88"), "truncated": True},
     water=tfact("N88"),
     issues={"water": tfact("Q88"), "health": tfact("R88")},
     actions=[fact("Water rationing with the Municipal Fire Station and Jose Panganiban Water District", "Q88")],
@@ -450,7 +451,7 @@ for spec in SPECS:
         "cases": val((spec.get("health") or {}).get("total")),
         "value": val(spec.get("value")),
         "area": val(spec.get("area")),
-        "needs": len(spec.get("needs") or []),
+        "needs": len(spec.get("needs") or []) or None,  # no lines listed is not reported, not zero
         "needsAmount": sum(n.get("amount") or 0 for n in spec.get("needs") or []) or None,
     }
     municipalities.append(m)

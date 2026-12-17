@@ -36,15 +36,20 @@ or `Space` skips it.
 - **Every data label is placed; none is silently dropped** (`src/labels.js`). Each label tries
   positions around its mark and takes the cheapest one. The cost counts collisions with other
   labels, the panels and other marks, plus crossing leaders, plus distance. A label set away from
-  its mark gets a leader line. On a small map (landscape phones) labels switch to one line with map
-  abbreviations, and only the five largest values carry names.
+  its mark gets a leader line that ends in a dot on its place. On a small map (phones, landscape
+  phones) a label that could only sit far from its place becomes a numbered pin on the place
+  itself, keyed to the ranking list beside the map. `tests/labels.mjs` checks that every place
+  keeps its label or pin after each way of opening a place and coming back. On the overview,
+  places that did not report are hatched rather than labelled, so blanks never outnumber figures.
+  In 3D every column's footprint is ruled in ink, and a selected barangay's column stands whole in
+  front of the others, which turn translucent.
 - **No WebGL?** The same map is drawn flat in SVG (`src/flatmap.js`), with the same circles, classes,
   labels, water fills and clicks.
 
 ## What you can do
 
 - **Eight metrics**, led by **water-source status**, the first question in a drought: the atlas
-  opens on it, and it is key `1`. Then farmers & fisherfolk, people, families, illness cases,
+  opens on it, and it is key `1`. Then farmers & fisherfolk, individuals, families, illness cases (every cause the sheet lists),
   crop value lost, farmland affected, request lines (a count of lines in the sheet, not a measure of need). Use keys `1`–`8` or the index on the left,
   which shows each province-wide figure and how many of the 12 LGUs reported it.
 - **Drill down** from province → municipality → barangay. Every municipality reported in the sheet
@@ -56,8 +61,11 @@ or `Space` skips it.
   the sheet's own spellings ("Sta Rosa Norte", "Kanluran").
 - **Table view** (`T`) with **CSV / JSON download** of the cleaned data. The CSV keeps each
   figure's source cell and keeps municipal area affected apart from barangay partial damage.
-- **Shareable links**: the URL keeps the view, e.g. `#/jose-panganiban?m=cases` (an address without `m=` shows water sources).
-- `←`/`→` steps through municipalities, `Esc` backs out, and the 2D/3D, relief and satellite
+- **Shareable links**: the URL keeps the view, e.g. `#/jose-panganiban?m=cases&s=province`. Links
+  to a place always carry their measure, so they show what their sender saw. An address without
+  `m=` keeps the measure in force (the home page opens on water sources). Briefing chapters have
+  addresses too (`#/briefing/7`) and open paused.
+- `←`/`→` steps through municipalities in the ranking's order, `Esc` backs out, and the 2D/3D, relief and satellite
   toggles are on the map.
 - **Back and Forward work**: opening a place adds a history entry; changing the measure does not.
 - **Data checks**: figures that look like typing artefacts (a 0 entered beside 1,866 farmers, the same
@@ -79,8 +87,9 @@ The sheet is a hand-made report, so the pipeline is explicit rather than clever:
 - **Every figure carries its source cell.** The small tags (`K8`, `F280`, …) show where a number was
   read, so anyone can check it against the workbook.
 - **Blank is not zero.** Missing values are shown as *not reported* and drawn hatched on the map.
-  Totals are the sum of the figures reported; the index says how many LGUs that is and how many
-  of those figures are flagged. They are not called bounds: a flagged figure may be too high.
+  Totals are the sum of the figures reported; the index says how many LGUs that is, how many
+  of those figures are flagged, and what the total is without them (the ledger and the briefing
+  say the same). They are not called bounds: a flagged figure may be too high.
 - **Data quirks are documented, not hidden.** Examples:
   - Mercedes' summary sits on an unlabelled row.
   - San Lorenzo Ruiz, San Vicente and Talisay type municipal facts on a barangay row.

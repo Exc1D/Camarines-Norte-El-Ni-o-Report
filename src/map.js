@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // v6 resolves its worker next to the bundle by default; let Vite emit it as an asset instead.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 maplibregl.setWorkerUrl(new URL(workerUrl, import.meta.url).href);
-import { RAMP, NA_FILL, WATER, METRIC, munValue, bgyValue, scaleFor, flagsFor, esc, dataUrl, DEFAULT_METRIC } from "./data.js";
+import { RAMP, NA_FILL, WATER, METRIC, munValue, bgyValue, scaleFor, flagsFor, esc, dataUrl, DEFAULT_METRIC, abbrev } from "./data.js";
 import { createLabels } from "./labels.js";
 import { freePad, uiRects } from "./layout.js";
 
@@ -108,8 +108,15 @@ export function createMap(container, { provinceLines, flat = false }) {
         { id: "bgy-disc", type: "fill", source: "bgyDiscs", layout: { visibility: flat ? "visible" : "none" }, paint: { "fill-color": discColor(), "fill-opacity": 0.92 } },
         { id: "bgy-disc-line", type: "line", source: "bgyDiscs", layout: { visibility: flat ? "visible" : "none" }, paint: { "line-color": INK, "line-width": ["case", ["boolean", ["feature-state", "sel"], false], 2.2, ["boolean", ["feature-state", "hover"], false], 1.6, 0.7] } },
         // 3D: equal-footprint columns. Opacity 1 (never translucent), so nothing shows through.
+        // each column's footprint is ruled in ink on the ground, so the palest class still has an
+        // edge against the paper (a stub of the first class was all but invisible in 3D)
+        { id: "mun-col-foot", type: "line", source: "munCols", filter: ["in", ["get", "psgc"], ["literal", []]], layout: { visibility: flat ? "none" : "visible" }, paint: { "line-color": INK, "line-width": 0.9, "line-opacity": 0.75 } },
+        { id: "bgy-col-foot", type: "line", source: "bgyCols", filter: ["in", ["get", "psgc"], ["literal", []]], layout: { visibility: flat ? "none" : "visible" }, paint: { "line-color": INK, "line-width": 0.7, "line-opacity": 0.7 } },
         column("mun-col", "munCols", flat),
         column("bgy-col", "bgyCols", flat),
+        // the selected barangay's column again, in a layer of its own drawn last: when one is
+        // chosen the others turn translucent and this one stands whole in front of them
+        { ...column("bgy-col-sel", "bgyCols", flat), filter: ["==", ["get", "psgc"], -1] },
       ],
     },
   });
@@ -299,6 +306,7 @@ export function createMap(container, { provinceLines, flat = false }) {
       map.getSource("munDiscs").setData({ type: "FeatureCollection", features: munFeatures });
       // hidden columns leave the layer entirely: a zero-height prism would flicker on the ground
       map.setFilter("mun-col", ["in", ["get", "psgc"], ["literal", visibleMuns]]);
+      map.setFilter("mun-col-foot", ["in", ["get", "psgc"], ["literal", visibleMuns]]);
 
       // barangays of the open municipality
       const ids = sel ? bgyByMun.get(sel.psgc) ?? [] : [];
@@ -324,6 +332,7 @@ export function createMap(container, { provinceLines, flat = false }) {
       bgyFeatures.sort((a, b) => b.properties.v - a.properties.v);
       map.getSource("bgyDiscs").setData({ type: "FeatureCollection", features: bgyFeatures });
       map.setFilter("bgy-col", ["in", ["get", "psgc"], ["literal", showIds]]);
+      map.setFilter("bgy-col-foot", ["in", ["get", "psgc"], ["literal", showIds]]);
       state.shownBgyFor = showBgy ? sel.psgc : null;
 
       // barangay ground: water status by barangay, hatch where the sheet is blank
@@ -345,10 +354,12 @@ export function createMap(container, { provinceLines, flat = false }) {
         if (id != null) map.setFeatureState({ source: src, id }, { sel: true });
       }
       state.prevSelBgy = id ?? null;
+      map.setFilter("bgy-col-sel", ["==", ["get", "psgc"], id ?? -1]);
+      map.setPaintProperty("bgy-col", "fill-extrusion-opacity", id != null ? 0.38 : 1);
     }
 
     function setMode(flat) {
-      for (const id of ["mun-col", "bgy-col"]) map.setLayoutProperty(id, "visibility", flat ? "none" : "visible");
+      for (const id of ["mun-col", "bgy-col", "bgy-col-sel", "mun-col-foot", "bgy-col-foot"]) map.setLayoutProperty(id, "visibility", flat ? "none" : "visible");
       for (const id of ["mun-disc", "mun-disc-line", "bgy-disc", "bgy-disc-line"]) map.setLayoutProperty(id, "visibility", flat ? "visible" : "none");
     }
 
@@ -416,10 +427,14 @@ export function createMap(container, { provinceLines, flat = false }) {
       const pad = panelPad(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
       const R = { l: pad.left, t: pad.top, r: W - pad.right, b: H - pad.bottom };
       const mid = { x: (R.l + R.r) / 2, y: (R.t + R.b) / 2 };
-      const p = map.project(awayTarget.center);
-      const back = map.unproject(p);
-      const inFront = Math.hypot(back.lng - awayTarget.center[0], back.lat - awayTarget.center[1]) < 0.01;
-      if (inFront && p.x > R.l && p.x < R.r && p.y > R.t && p.y < R.b) { awayEl.hidden = true; return; }
+      // the pointer is for places out of sight: once any of them is in the clear part of the
+      // view (its label explains it), the pointer steps aside
+      const seen = (ll) => {
+        const p = map.project(ll), back = map.unproject(p);
+        return Math.hypot(back.lng - ll[0], back.lat - ll[1]) < 0.01 && p.x > R.l + 8 && p.x < R.r - 8 && p.y > R.t + 8 && p.y < R.b - 8;
+      };
+      const pts = awayTarget.back ? [awayTarget.center] : awayTarget.m.away.bgys.map((b) => bgyPoint.get(b.psgc)).filter(Boolean);
+      if ((pts.length ? pts : [awayTarget.center]).some(seen)) { awayEl.hidden = true; return; }
       // aim: a short step from the middle of the view towards the target, safe even when the
       // target itself lies past the horizon of a tilted map
       const c0 = map.unproject([mid.x, mid.y]);
@@ -488,6 +503,10 @@ export function createMap(container, { provinceLines, flat = false }) {
       // in a tight well only the five largest carry names; every one still carries its value
       const named = new Set(tight ? [...muns].filter((m) => munValue(m, state.metric) != null).sort((a, z) => (munValue(z, state.metric) ?? 0) - (munValue(a, state.metric) ?? 0)).slice(0, 5) : muns);
       const showBgy = state.scaleInfo?.level === "bgy";
+      // the ranking's order (largest first, blanks last), for the pins that stand in for labels
+      // on a small map: pin 3 is the third row of the ranking list beside it
+      const rankNo = new Map(muns.map((m) => [m, munValue(m, state.metric)]).sort((a, z) => (z[1] ?? -1) - (a[1] ?? -1) || a[0].name.localeCompare(z[0].name)).map(([m], i) => [m, i + 1]));
+      const small = phone || tight || innerHeight <= 500; // landscape phones too
       for (const m of muns) {
         const v = munValue(m, state.metric);
         const isSel = sel === m;
@@ -507,6 +526,9 @@ export function createMap(container, { provinceLines, flat = false }) {
           cls = `is-${m.waterKey}`;
           pri = 1000 + WATER[m.waterKey].rank * 100;
         } else if (v == null) {
+          // blanks are hatched on the map and set apart in the ranking: on the overview their
+          // labels would outnumber the figures, so only an opened place says it in words
+          if (!isSel) continue;
           val = "Not reported";
           cls = "is-na";
           pri = 100;
@@ -516,14 +538,15 @@ export function createMap(container, { provinceLines, flat = false }) {
         }
         // on a phone the fill and the dot already say the status: the label is the dot and the
         // short name, so twelve of them fit beside their places instead of on long leaders
-        if (cat && (phone || tight) && !isSel) {
-          // critical places always carry their name (the question the map answers first); the
-          // rest keep theirs only where it fits close by: their status is in the fill either way
-          list.push({ id: `m${m.psgc}`, kind: "mun", lngLat: munPoint.get(m.psgc), priority: pri, droppable: m.waterKey !== "critical", maxLeader: 40, cls: `${cls} lb--tight lb--dot`, markBox: null, html: `<span class="lb__v">${statusIcon(m.waterKey)}</span><span class="lb__n">${esc(abbrev(m.name))}</span>` });
+        const pin = `<span>${rankNo.get(m)}</span>`;
+        if (cat && small && !isSel) {
+          // a label that would sit far from its place becomes a pin keyed to the ranking list
+          list.push({ id: `m${m.psgc}`, kind: "mun", lngLat: munPoint.get(m.psgc), priority: pri, droppable: true, maxLeader: 40, pin, cls: `${cls} lb--tight lb--dot`, markBox: null, html: `<span class="lb__v">${statusIcon(m.waterKey)}</span><span class="lb__n">${esc(abbrev(m.name))}</span>` });
           continue;
         }
         list.push({
           id: `m${m.psgc}`, kind: "mun", lngLat: munPoint.get(m.psgc), priority: pri + (isSel ? 5000 : 0), cls: cls + (tight ? " lb--tight" : ""),
+          ...(small && !isSel ? { droppable: true, maxLeader: 40, pin } : {}),
           markBox: cat ? null : () => markGeo(`m${m.psgc}`, "munCols", m.psgc, munPoint.get(m.psgc), MUN_R),
           html: `<span class="lb__v">${val}${flagged ? flagIcon : ""}</span>${!tight || cat || isSel || named.has(m) ? `<span class="lb__n">${esc(nameOf(m.name))}</span>` : ""}`,
         });
@@ -806,14 +829,6 @@ export function createMap(container, { provinceLines, flat = false }) {
 }
 
 // ------------------------------------------------------------------ helpers
-// map-style abbreviations for tight spaces (Sta. for Santa, S. for San, initials for given names)
-function abbrev(name) {
-  return name
-    .replace(/^Santa /, "Sta. ")
-    .replace(/^San Lorenzo /, "S.L. ")
-    .replace(/^San /, "S. ")
-    .replace(/^Jose /, "J. ");
-}
 function bboxOf(fc) {
   let b = [Infinity, Infinity, -Infinity, -Infinity];
   const walk = (c) => {

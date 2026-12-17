@@ -1,4 +1,6 @@
 // Label placement for the map: every data label is placed, none is silently dropped.
+// Where a label could only sit far from its place (a phone's small map), it may give way to a
+// pin: a small numbered disc on the place itself, keyed to the ranking list beside the map.
 //
 // Each frame, labels are placed in priority order (most important first). A label tries a set of
 // positions around its anchor (below it first, then beside it, then further out on a leader
@@ -26,7 +28,7 @@ export function createLabels(map, { obstacles }) {
 
   function set(list) {
     const keep = new Set(list.map((x) => x.id));
-    for (const [id, it] of items) if (!keep.has(id)) { it.el.remove(); it.line?.remove(); items.delete(id); }
+    for (const [id, it] of items) if (!keep.has(id)) { it.el.remove(); it.line?.remove(); it.pinEl?.remove(); items.delete(id); }
     for (const spec of list) {
       let it = items.get(spec.id);
       if (!it) {
@@ -37,8 +39,12 @@ export function createLabels(map, { obstacles }) {
       } else {
         Object.assign(it, spec);
         // optional settings a new spec leaves out must not linger from the last one
-        for (const k of ["droppable", "maxLeader", "markBox", "minZoom", "cls"]) if (!(k in spec)) delete it[k];
+        for (const k of ["droppable", "maxLeader", "markBox", "minZoom", "cls", "pin"]) if (!(k in spec)) delete it[k];
       }
+      if (spec.pin) {
+        if (!it.pinEl) { it.pinEl = document.createElement("div"); it.pinEl.style.visibility = "hidden"; layer.appendChild(it.pinEl); }
+        if (it.pinEl.dataset.html !== spec.pin) { it.pinEl.className = `lb lb--pin ${spec.cls ?? ""}`; it.pinEl.innerHTML = spec.pin; it.pinEl.dataset.html = spec.pin; it.pw = 0; }
+      } else if (it.pinEl) { it.pinEl.remove(); it.pinEl = null; }
       if (it.el.dataset.html !== spec.html || it.el.dataset.cls !== spec.cls) {
         it.el.className = `lb lb--${spec.kind} ${spec.cls ?? ""}`;
         it.el.innerHTML = spec.html;
@@ -63,7 +69,7 @@ export function createLabels(map, { obstacles }) {
     if (it.kind === "place") return [[-w / 2, -h / 2]];
     if (it.kind === "note") {
       const out = [];
-      for (const [dx, dy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) for (const d of [70, 110, 150, 200]) out.push([dx > 0 ? d : -d - w, dy < 0 ? -d * 0.75 - h : d * 0.5]);
+      for (const [dx, dy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) for (const d of [56, 84, 112]) out.push([dx > 0 ? d : -d - w, dy < 0 ? -d * 0.75 - h : d * 0.5]);
       return out;
     }
     const near = [
@@ -91,7 +97,10 @@ export function createLabels(map, { obstacles }) {
     queued = false;
     const W = root.clientWidth, H = root.clientHeight;
     // read phase: sizes and UI sheets
-    for (const it of items.values()) if (!it.w) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }
+    for (const it of items.values()) {
+      if (!it.w) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }
+      if (it.pinEl && !it.pw) { it.pw = it.pinEl.offsetWidth; it.ph = it.pinEl.offsetHeight; }
+    }
     const blocks = obstacles().map((r) => ({ l: r.left - 4, t: r.top - 4, r: r.right + 4, b: r.bottom + 4 }));
     const order = [...items.values()].sort((a, b) => b.priority - a.priority);
     const placed = [];
@@ -144,6 +153,12 @@ export function createLabels(map, { obstacles }) {
             for (const q of placed) if (through(sg, q)) hit += 400;
           }
           for (const o of leaders) if (through(o, box)) hit += 400; // nor may a box cut through one
+        } else if (it.kind === "note") {
+          // a note's leader may not run under a label or across a data leader
+          const sg = leaderOf(p, box);
+          for (const q of placed) if (through(sg, q)) hit += 400;
+          for (const o of leaders) if (cross(sg, o)) hit += 400;
+          for (const q of marks) hit += overlap(box, q) * 4;
         }
         // the cost of distance: a short leader beats a long one, the last frame's spot is sticky
         const sg = leaderOf(p, box);
@@ -151,12 +166,20 @@ export function createLabels(map, { obstacles }) {
         if (cost < bestCost) { bestCost = cost; bestHit = hit; best = { k, box }; }
         if (hit === 0 && (k === 0 || k === it.prev)) break; // the natural spot is free
       }
-      bestCost = bestHit;
-      if (bestCost > 0 && it.droppable) { out.push([it, null]); continue; }
+      let drop = bestHit > 0 && it.droppable;
       // a neighbour's name only helps beside its place: one that would need a long leader is left out
-      if (it.droppable && (it.kind === "quiet" || it.maxLeader) && best) {
+      if (!drop && it.droppable && (it.kind === "quiet" || it.maxLeader) && best) {
         const sg = leaderOf(p, best.box);
-        if (Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > (it.maxLeader ?? 44)) { out.push([it, null]); continue; }
+        drop = Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > (it.maxLeader ?? 44);
+      }
+      if (drop) {
+        if (it.pinEl && it.pw) {
+          // the pin sits on the place itself: no leader, nothing to misread
+          const box = { l: p.x - it.pw / 2, t: p.y - it.ph / 2, r: p.x + it.pw / 2, b: p.y + it.ph / 2 };
+          placed.push(box);
+          out.push([it, null, null, box]);
+        } else out.push([it, null]);
+        continue;
       }
       it.prev = best.k;
       placed.push(best.box);
@@ -164,7 +187,11 @@ export function createLabels(map, { obstacles }) {
       out.push([it, best.box, p]);
     }
     // write phase
-    for (const [it, box, p] of out) {
+    for (const [it, box, p, pin] of out) {
+      if (it.pinEl) {
+        it.pinEl.style.visibility = pin ? "" : "hidden";
+        if (pin) it.pinEl.style.transform = `translate(${Math.round(pin.l)}px, ${Math.round(pin.t)}px)`;
+      }
       if (!box) {
         it.el.style.visibility = "hidden";
         if (it.line) it.line.style.display = "none";

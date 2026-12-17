@@ -77,7 +77,7 @@ Promise.race([
     document.fonts.load('11px "IBM Plex Mono"'),
   ]),
   sleep(2500),
-]).then(() => { parts.fonts = 1; intro.classList.add("has-fonts"); });
+]).then(() => { parts.fonts = 1; intro.classList.add("has-fonts"); knockout(); setTimeout(knockout, 1300); }); // the title settles after its entrance
 
 let base = null, mapFailed = !webgl;
 function makeMap(provinceLines) {
@@ -111,6 +111,23 @@ function traceOutline() {
   head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
   head.setAttribute("class", "head");
   svg.appendChild(head);
+  knockout();
+}
+// The trace never strikes through the type: like a map's lettering, every line of copy is
+// knocked out of the coastline with a soft-edged mask, so the line pauses under the words.
+function knockout() {
+  const ns = "http://www.w3.org/2000/svg";
+  const box = svg.getBoundingClientRect();
+  const rects = [...intro.querySelectorAll(".intro__kicker, .intro__title span, .intro__sub, .intro__meter > span, .intro__gloss, .intro__skip")]
+    .map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+  svg.querySelector("#ko")?.remove();
+  const defs = document.createElementNS(ns, "defs");
+  defs.id = "ko";
+  defs.innerHTML = `<filter id="ko-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+    <mask id="ko-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${box.width}" height="${box.height}"><rect width="${box.width}" height="${box.height}" fill="#fff"/>
+    <g filter="url(#ko-blur)">${rects.map((r) => `<rect x="${(r.left - box.left - 8).toFixed(1)}" y="${(r.top - box.top - 4).toFixed(1)}" width="${(r.width + 16).toFixed(1)}" height="${(r.height + 8).toFixed(1)}" rx="6"/>`).join("")}</g></mask>`;
+  svg.prepend(defs);
+  for (const p of svg.querySelectorAll("path, circle")) p.setAttribute("mask", "url(#ko-mask)");
 }
 const onLoadResize = () => traceOutline();
 addEventListener("resize", onLoadResize);
@@ -158,10 +175,12 @@ const app = {
     app.ui.renderPanel();
     if (!silent) { writeHash(); app.ui.announce(`Mapping ${METRIC[id].short.toLowerCase()}.`); }
   },
-  setScope(scope) {
+  setScope(scope, { silent = false } = {}) {
     app.state.scope = scope;
     app.map.setScope(scope);
     app.ui.refreshLegend();
+    if (silent) return;
+    writeHash();
     app.ui.announce(scope === "province" ? "Barangays drawn on one scale for the whole province." : `Barangays drawn on ${app.state.sel?.name ?? "the municipality"}’s own scale.`);
   },
   setFlat(flat) {
@@ -244,10 +263,14 @@ app.setFlat(app.state.flat);
 
 // ------------------------------------------------------------------ URL state: #/labo?m=area&b=501606012
 // Opening a place adds a history entry (Back returns to where you were); changing the measure does not.
+// An address that names a place always names its measure too, so a shared link shows what its
+// sender saw even if the atlas later opens on another measure; the scale is kept when it is not
+// the default. An address without a measure (older links, the bare home page) keeps the one in force.
 function hashFor(s) {
   const q = new URLSearchParams();
-  if (s.metric !== DEFAULT_METRIC) q.set("m", s.metric);
+  if (s.metric !== DEFAULT_METRIC || s.sel) q.set("m", s.metric);
   if (s.selBgy?.psgc) q.set("b", s.selBgy.psgc);
+  if (s.sel && s.scope === "province") q.set("s", "province");
   return `#/${s.sel ? s.sel.id : ""}${q.toString() ? "?" + q : ""}`;
 }
 // the tab and the history list name what is on screen
@@ -268,7 +291,7 @@ function readHash() {
   const [path, qs] = location.hash.replace(/^#\/?/, "").split("?");
   const q = new URLSearchParams(qs ?? "");
   const bgy = q.get("b") ? model.bgyByPsgc.get(+q.get("b")) ?? null : null;
-  return { mun: bgy?.mun ?? model.byId.get(decodeURIComponent(path ?? "")) ?? null, metric: METRIC[q.get("m")] ? q.get("m") : null, bgy };
+  return { mun: bgy?.mun ?? model.byId.get(decodeURIComponent(path ?? "")) ?? null, metric: METRIC[q.get("m")] ? q.get("m") : null, bgy, scope: q.get("s") === "province" ? "province" : "local" };
 }
 function applyHash() {
   // only app addresses (#/…) change the view; in-page anchors such as the skip link do not
@@ -277,7 +300,8 @@ function applyHash() {
   if (bm) return app.story.start(Math.max(0, (+bm[1] || 1) - 1), { fromUrl: true });
   if (app.story.active) app.story.stop({ fromUrl: true });
   const h = readHash();
-  if ((h.metric ?? DEFAULT_METRIC) !== app.state.metric) app.setMetric(h.metric ?? DEFAULT_METRIC, { silent: true });
+  if (h.metric && h.metric !== app.state.metric) app.setMetric(h.metric, { silent: true });
+  if (h.scope !== app.state.scope && (h.mun || h.bgy)) app.setScope(h.scope, { silent: true });
   if (h.bgy) { if (h.bgy !== app.state.selBgy) app.selectBgy(h.bgy, { silent: true }); }
   else if (h.mun !== app.state.sel || app.state.selBgy) {
     if (app.state.selBgy && h.mun === app.state.sel) { app.state.selBgy = null; app.map.selectBgy(null); app.ui.renderPanel(); app.map.flyToMun(h.mun); }
@@ -400,7 +424,8 @@ addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() === "p") return app.story.start();
   if (e.key.toLowerCase() === "t") return app.ui.openTable();
   if (!onControl && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-    const list = model.muns;
+    // the arrows walk the ranking as it is drawn: largest first, blanks last
+    const list = model.muns.map((m) => [m, munValue(m, app.state.metric)]).sort((a, z) => (z[1] ?? -1) - (a[1] ?? -1) || a[0].name.localeCompare(z[0].name)).map(([m]) => m);
     const i = app.state.sel ? list.indexOf(app.state.sel) : -1;
     const n = (i + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
     app.selectMun(list[n]);

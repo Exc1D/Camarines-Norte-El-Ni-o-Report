@@ -148,9 +148,13 @@ body:not(.is-landed) .mark__word { opacity: 0; transform: translateX(-6px); }
 .index__head h2 { color: var(--ink); font-weight: 500; }
 .index__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
 /* when rows hide below the fold, the list says how many, on a fade at its lower edge */
-.index__more { position: relative; height: 0; flex: none; pointer-events: none; }
+/* the cue is a band of its own under the list, not a veil over half-visible rows; the list snaps
+   to whole rows, so its last visible row is never cut through */
+.index__list { scroll-snap-type: y proximity; }
+.index__list .ix { scroll-snap-align: start; }
+.index__more { flex: none; pointer-events: none; border-top: 1px solid var(--rule); background: var(--sheet); }
 .index__more[hidden] { display: none; }
-.index__more span { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; background: linear-gradient(rgba(246, 241, 231, 0), var(--sheet) 70%); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.index__more span { display: flex; align-items: center; justify-content: center; height: 22px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 .ix { position: relative; display: grid; grid-template-columns: 22px 1fr auto; align-items: baseline; gap: 0 8px; width: 100%; padding: 8px 14px 7px; border: 0; border-bottom: 1px solid var(--rule); background: none; cursor: pointer; text-align: left; color: var(--ink); transition: background 0.2s, color 0.2s; }
 .ix:hover { background: var(--sun-wash); }
 .ix__n { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
@@ -159,6 +163,7 @@ body:not(.is-landed) .mark__word { opacity: 0; transform: translateX(-6px); }
 .ix__v small { font-size: 0.56em; font-weight: 600; color: var(--ink-3); margin-left: 2px; }
 .ix__u { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); letter-spacing: 0.02em; margin-top: 2px; }
 .ix__u .nw { white-space: nowrap; }
+.ix__clean { display: block; white-space: nowrap; }
 .ix__flag { width: 9px; height: 9px; margin-left: 4px; vertical-align: -1px; fill: none; stroke: var(--sun-ink); stroke-width: 1.5; }
 .ix[aria-pressed="true"] .ix__flag { stroke: #ff9a78; }
 .ix[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
@@ -171,13 +176,9 @@ body:not(.is-landed) .mark__word { opacity: 0; transform: translateX(-6px); }
 .legend { flex: none; padding: 12px 14px 13px; border-top: 3px double var(--ink); }
 .legend__title { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); margin-bottom: 8px; }
 .legend__steps { container: steps / inline-size; }
-/* every other break only when the bar is too short for all five at their length */
-@container steps (max-width: 280px) {
-  .legend__steps:not(.is-short) .legend__step:nth-child(2n) span { visibility: hidden; }
-}
-@container steps (max-width: 200px) {
-  .legend__step:nth-child(2n) span { visibility: hidden; }
-}
+/* breaks that would touch are thinned by measurement (ui.js fitTicks): every other one, then
+   only the ends */
+.legend__step.is-thin span { visibility: hidden; }
 .legend__steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
 .legend__step i { display: block; height: 12px; border: 1px solid var(--ink); border-left-width: 0; }
 .legend__step:first-child i { border-left-width: 1px; }
@@ -195,7 +196,8 @@ body:not(.is-landed) .mark__word { opacity: 0; transform: translateX(-6px); }
 .legend__scope button { flex: 1; min-height: 32px; padding: 4px 8px; border: 0; background: none; cursor: pointer; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em; color: var(--ink-2); }
 .legend__scope button + button { border-left: 1px solid var(--ink); }
 .legend__scope button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
-.legend__size { display: flex; align-items: flex-end; gap: 12px; margin-top: 10px; }
+.legend__size { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 12px; margin-top: 10px; }
+.legend__size span { flex: 1 1 130px; } /* a narrow key puts its caption under the drawing, not in a one-word column */
 .legend__size:empty { display: none; }
 .legend__size svg { flex: none; overflow: visible; width: auto; height: auto; stroke: none; }
 .legend__size text { font-family: var(--mono); font-size: 10.5px; fill: var(--ink-2); }
@@ -359,8 +361,14 @@ body:not(.is-landed) .mark__word { opacity: 0; transform: translateX(-6px); }
 .rb__val { position: absolute; left: -4px; right: -4px; margin-bottom: 3px; font-family: var(--mono); font-size: 10.5px; color: var(--ink); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: bottom 0.7s var(--ease); display: flex; justify-content: center; align-items: center; }
 .rb__val.is-na { color: var(--ink-3); bottom: 9px !important; font-style: italic; font-family: var(--serif); font-size: 11px; }
 .rb__val .flag { margin-left: 2px; }
+.rb__val.is-lead { right: auto; justify-content: flex-start; overflow: visible; z-index: 1; padding-left: 4px; }
+.rb__val.is-rep { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .rb__lbl { position: absolute; left: -4px; right: -4px; top: calc(100% + 4px); font-size: 11.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
 .rb:hover .rb__col { filter: brightness(0.9); }
+.rb__short, .rb__sr { display: none; }
+.rb__lbl.is-short .rb__full { display: none; }
+.rb__lbl.is-short .rb__short { display: inline; }
+.rb__lbl.is-short .rb__sr { display: block; } /* still visually hidden by .sr-only */
 .rb:hover .rb__lbl { color: var(--sun-ink); }
 .rb.is-sel .rb__lbl { color: var(--ink); font-weight: 700; }
 .rb.is-sel .rb__col { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 3.5px var(--sun); }
@@ -426,6 +434,10 @@ body:not(.is-landed) .mark__word { opacity: 0; transform: translateX(-6px); }
 .lb--tight .lb__n { font-size: 9.5px; letter-spacing: 0.04em; }
 .lb--dot { align-items: center; gap: 4px; padding: 1px 5px 1px 4px; }
 .lb--dot .lb__n { font-size: 10px; color: var(--ink); }
+/* a pin stands in for a label that would sit too far from its place: the ranking's row number */
+.lb--pin { display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: var(--sheet); border: 1px solid var(--ink); font-family: var(--mono); font-size: 10px; font-weight: 600; line-height: 1; color: var(--ink); box-shadow: 0 1px 0 rgba(23, 19, 15, 0.25); }
+/* on the water map the pin sits on its own status fill: a paper disc with an ink ring reads on all of them */
+.lb--pin.is-critical { color: var(--crit); border-width: 1.5px; }
 .lb--bgy .lb__v { font-size: 14px; }
 .lb--bgy .lb__n { font-size: 10.5px; letter-spacing: 0.02em; text-transform: none; }
 .lb--bgy.is-sel { background: var(--ink); border-color: var(--ink); }
@@ -552,6 +564,10 @@ body.no-map .mapctl, body.no-map .mapscale { display: none; }
   :root { --index-w: 264px; --panel-w: 372px; }
   .dateline__place { display: none; }
   .dateline__place + .dateline__item::before { content: none; }
+  /* the dateline wraps to a second line rather than being cut short */
+  .dateline { flex-wrap: wrap; align-content: center; height: auto; max-height: calc(var(--mast) - 8px); row-gap: 3px; line-height: 1.3; padding-left: 16px; }
+  .dateline__sit { flex-basis: 100%; white-space: normal; overflow: visible; }
+  .dateline__sit::before { content: none; }
   .ix__v { font-size: 22px; }
   .p-title { font-size: 40px; }
 }
@@ -565,8 +581,7 @@ body.no-map .mapctl, body.no-map .mapscale { display: none; }
   .ix__l { font-size: 12px; }
   .rb__lbl { font-size: 10.5px; }
   .rank__bars { gap: 5px; }
-  .dateline { display: none; }
-  .p-sit { display: block; } /* the masthead has no room: the situation moves into the dossier */
+  .dateline { letter-spacing: 0.08em; padding-left: 12px; }
   .mapctl__btn { padding: 0 9px; }
 }
 /* mid-width screens (small laptops, tablets): the map takes the width; the dossier waits in a
@@ -576,8 +591,10 @@ body.no-map .mapctl, body.no-map .mapscale { display: none; }
   :root { --panel-w: min(420px, 46vw); }
   .peek { position: absolute; z-index: 11; right: var(--gap); top: calc(var(--mast) + var(--gap)); display: flex; align-items: center; gap: 14px; max-width: calc(100vw - var(--index-w) - 330px - var(--gap) * 4); min-height: 38px; padding: 4px 6px 4px 14px; background: var(--sheet); border: 1px solid var(--ink); box-shadow: 0 8px 18px -14px rgba(60, 38, 18, 0.6); cursor: pointer; font: inherit; color: var(--ink); text-align: left; }
   .peek__t { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .peek__t b { font-family: var(--serif); font-weight: 600; font-size: 17px; font-variation-settings: "opsz" 24; }
-  .peek__t small { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; }
+  .peek { min-width: 200px; justify-content: space-between; }
+  /* the name gives way last: the caption shrinks first, and either ends in an ellipsis, never a cut */
+  .peek__t b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--serif); font-weight: 600; font-size: 17px; font-variation-settings: "opsz" 24; }
+  .peek__t small { flex: 0 1000 auto; min-width: 0; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; }
   .peek__go { flex: none; padding: 6px 10px; background: var(--ink); color: var(--sheet); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; }
   .peek:hover .peek__go { background: var(--sun-ink); }
   .peek:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
@@ -586,6 +603,12 @@ body.no-map .mapctl, body.no-map .mapscale { display: none; }
   body.is-ready .panel { animation: none; }
   html.is-drawer .panel { visibility: visible !important; transform: none; transition: transform 0.5s var(--ease), visibility 0s; }
   html.is-drawer .peek { visibility: hidden; }
+  @media (max-width: 900px) {
+    .peek { gap: 8px; padding-left: 10px; }
+    .peek__t small { display: none; }
+    .peek__go { font-size: 0; padding: 6px 9px; }
+    .peek__go::after { content: "→"; font-size: 13px; letter-spacing: 0; }
+  }
   .panel__close { display: block; position: absolute; z-index: 2; top: 10px; right: 12px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--ink); background: var(--sheet); cursor: pointer; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
   .panel__close:hover { background: var(--ink); color: var(--sheet); }
   .panel .crumbs { padding-right: 84px; }
@@ -605,6 +628,17 @@ body.no-map .mapctl, body.no-map .mapscale { display: none; }
   .away__txt .away__names { display: none; }
   :root { --mast: 52px; --sheet-h: 36dvh; }
   .masthead { padding: 0 6px 0 12px; gap: 6px; }
+  .dateline { display: none; }
+  .p-sit { display: block; } /* the masthead has no room: the situation moves into the dossier */
+  /* the ledger takes the whole screen; its row switch spans the width, so neither half is cut */
+  .modal { padding: 0; }
+  .modal__box { width: 100vw; height: 100dvh; max-height: none; border: 0; box-shadow: none; }
+  .modal__head { padding: 10px 12px; }
+  .modal__head h2 { font-size: 22px; }
+  .modal__tools { width: 100%; }
+  .modal__tools .ledger__level { flex: 1 1 100%; margin: 0 0 4px; }
+  .modal__tools .act { flex: 1 1 auto; }
+  .modal__body { padding: 0 12px 16px; }
   .mark__word { font-size: 22px; }
   .mark__sun { width: 18px; height: 18px; }
   .act { padding: 0 9px; min-height: 44px; min-width: 44px; }
@@ -628,7 +662,7 @@ body.no-map .mapctl, body.no-map .mapscale { display: none; }
   .legend__extra .legend__row { margin: 1px 0; font-size: 11px; }
   .legend__cats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 10px; }
   .legend__cats .legend__row { margin: 2px 0; }
-  .legend__cats .legend__sw { display: none; }
+  .legend__cats .legend__sw:not(.legend__hatch) { display: none; } /* the pills carry the colour; the hatch has no pill */
   .legend__scope { grid-column: 1 / -1; margin-top: 4px; }
   .legend__note, .legend__size { display: none; }
   .rank, .credits { display: none; }
@@ -670,6 +704,7 @@ body.no-map .mapctl, body.no-map .mapscale { display: none; }
   .mark__word { font-size: 20px; }
   .mark__sun { width: 16px; height: 16px; }
   .dateline, .act kbd { display: none; }
+  .p-sit { display: block; }
   .act span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .act { min-height: 40px; min-width: 40px; }
   .index__head { display: none; }

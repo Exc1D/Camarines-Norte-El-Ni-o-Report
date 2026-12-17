@@ -112,7 +112,7 @@
     }
    ],
    "area": {
-    "value": 531.8000000000001,
+    "value": 531.8,
     "src": "I9:I30",
     "note": "Rice + high-value crops + corn"
    },
@@ -453,8 +453,8 @@
     "families": 0.0,
     "cases": 169.0,
     "value": 16185614.18,
-    "area": 531.8000000000001,
-    "needs": 0,
+    "area": 531.8,
+    "needs": null,
     "needsAmount": null
    }
   },
@@ -1455,7 +1455,7 @@
     "cases": 188.0,
     "value": null,
     "area": null,
-    "needs": 0,
+    "needs": null,
     "needsAmount": null
    }
   },
@@ -1491,7 +1491,8 @@
    },
    "healthNote": {
     "value": "As of November 2, 2026, a total of 774 dengue\n cases have been recorded, including 735",
-    "src": "L88"
+    "src": "L88",
+    "truncated": true
    },
    "water": {
     "value": "Below Normal",

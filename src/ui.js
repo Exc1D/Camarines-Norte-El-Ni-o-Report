@@ -1,4 +1,4 @@
-import { METRICS, METRIC, WATER, RAMP, fmt, esc, waterPill, munValue, bgyValue, hasBgyData, scaleFor, flagsFor, sic } from "./data.js";
+import { METRICS, METRIC, WATER, RAMP, fmt, esc, waterPill, munValue, bgyValue, hasBgyData, scaleFor, flagsFor, sic, tidyNum, abbrev } from "./data.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -60,7 +60,10 @@ export function createUI(model, app) {
     if (IX[id].u) return esc(IX[id].u);
     const f = flagged(id);
     const who = rep[id] === N ? `sum of all ${N} LGUs` : `sum of ${rep[id]} of ${N} LGUs`;
-    return f ? `${esc(who)} · <span class="nw">${f} flagged${IXFLAG}</span>` : esc(who);
+    if (!f) return esc(who);
+    // how much of the sum rests on figures the checks question: the total without them
+    const fmtT = METRIC[id].fmtShort ?? fmt.int;
+    return `${esc(who)} · <span class="nw">${f} flagged${IXFLAG}</span> <span class="ix__clean">${esc(id === "value" ? fmtT(totals.clean[id]) : fmt.int(totals.clean[id]))} without the flagged</span>`;
   };
   const rail = $("#rail");
   rail.innerHTML = METRICS.map((m) => {
@@ -78,10 +81,25 @@ export function createUI(model, app) {
     more.hidden = !hidden || getComputedStyle(rail).display === "flex";
     more.firstElementChild.textContent = `↓ ${hidden} more`;
   }
+  // a short list ends on a whole row: its height is trimmed to the last row that fits entirely
+  function railFit() {
+    rail.style.maxHeight = "";
+    if (getComputedStyle(rail).display === "flex") return railMore();
+    more.hidden = rail.scrollHeight <= rail.clientHeight + 4;
+    if (!more.hidden) {
+      const avail = rail.clientHeight, top0 = rail.offsetTop;
+      const fits = [...rail.children].map((b) => b.offsetTop - top0 + b.offsetHeight).filter((y) => y <= avail + 1);
+      if (fits.length) rail.style.maxHeight = `${fits.at(-1)}px`;
+    }
+    railMore();
+  }
   rail.addEventListener("scroll", railMore, { passive: true });
-  addEventListener("resize", railMore);
-  requestAnimationFrame(railMore);
-  new ResizeObserver(railMore).observe(rail);
+  addEventListener("resize", () => requestAnimationFrame(railFit));
+  requestAnimationFrame(railFit);
+  // the key below the list changes height with the measure and the size key; the list refits
+  // (the key's height never depends on the list's, so this cannot loop)
+  let keyH = 0;
+  new ResizeObserver(([e]) => { const h = Math.round(e.contentRect.height); if (h !== keyH) { keyH = h; requestAnimationFrame(railFit); } }).observe($("#legend"));
   $("#rail").addEventListener("click", (e) => {
     const b = e.target.closest("[data-metric]");
     if (b) app.setMetric(b.dataset.metric);
@@ -117,7 +135,7 @@ export function createUI(model, app) {
       ? `Barangays of ${esc(sel.name)}, on ${app.state.scope === "province" ? "one scale shared by every barangay in the province" : "this municipality’s own scale"}.`
       : sel ? `${esc(sel.name)} reports no barangay breakdown for this measure.` : mt.bgy ? "Open a municipality to see its barangays." : "Reported at municipal level only.";
     return `<div class="legend__title">${esc(mt.short)}</div>
-      <div class="legend__steps${Math.max(...cls.breaks.slice(1).map((b) => fmtB(b).length)) <= 6 ? " is-short" : ""}" aria-label="Five equal steps">${steps}</div>
+      <div class="legend__steps" aria-label="Five equal steps">${steps}</div>
       <div class="legend__extra">
       ${hasZero ? `<div class="legend__row"><span class="legend__sw legend__zero"></span>Reported as zero</div>` : ""}
       ${hasNa ? naRow : ""}
@@ -131,8 +149,25 @@ export function createUI(model, app) {
     $("#legend").innerHTML = legendHTML(metric);
     const sl = $("#story-legend");
     if (sl) sl.innerHTML = legendHTML(metric, { compact: true });
+    fitTicks();
     drawSizeKey();
   }
+  // Break labels are measured, not guessed: if any two would touch, every other one goes; if
+  // they still touch, only the two ends stay. Nothing is ever printed over its neighbour.
+  function fitTicks() {
+    for (const box of document.querySelectorAll(".legend__steps")) {
+      const steps = [...box.children];
+      const touch = () => {
+        const r = steps.filter((s) => !s.classList.contains("is-thin")).map((s) => { const rg = document.createRange(); rg.selectNodeContents(s.querySelector("span")); return rg.getBoundingClientRect(); }).filter((x) => x.width);
+        return r.some((x, i) => i && x.left < r[i - 1].right + 6);
+      };
+      steps.forEach((s) => s.classList.remove("is-thin"));
+      if (!touch()) continue;
+      steps.forEach((s, i) => s.classList.toggle("is-thin", i % 2 === 1));
+      if (touch()) steps.forEach((s, i) => s.classList.toggle("is-thin", i !== 0 && i !== steps.length - 1));
+    }
+  }
+  addEventListener("resize", () => requestAnimationFrame(fitTicks));
   // The size key: three of the class breaks drawn at the size the map draws them now (nested
   // circles in 2D, columns in 3D), so magnitude can be read off the map, not just the colour.
   function drawSizeKey() {
@@ -147,14 +182,21 @@ export function createUI(model, app) {
     if (sizes[0].kind === "r") {
       let k = 1;
       if (sizes[0].px > 46) k = 46 / sizes[0].px; // never bigger than the key; then say so
-      const R = sizes[0].px * k, W = 2 * R + 120, H = 2 * R + 4;
+      // each value is printed level with its circle's top, but never closer than a line of type
+      // to the one above: when circles nest tightly the labels step down and a leader keeps
+      // each one tied to its own circle
+      const tops = sizes.map((s) => s.px * k);
+      const R = tops[0];
+      let ty = -Infinity;
+      const lab = tops.map((r) => { const top = 2 * R + 2 - 2 * r; ty = Math.max(top, ty + 12); return { top, ty }; });
+      const H = Math.max(2 * R + 4, lab.at(-1).ty + 6), W = 2 * R + 76;
       const circles = sizes.map((s, i) => {
-        const r = s.px * k, cy = H - 2 - r;
+        const r = tops[i], cy = 2 * R + 2 - r, { top, ty: y } = lab[i];
         return `<circle cx="${R + 2}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${RAMP[[4, 2, 0][i]]}" stroke="#17130f" stroke-width="1"/>
-          <line x1="${R + 2}" x2="${2 * R + 14}" y1="${(cy - r).toFixed(1)}" y2="${(cy - r).toFixed(1)}" stroke="#17130f" stroke-width="0.7" stroke-dasharray="2 2"/>
-          <text x="${2 * R + 18}" y="${(cy - r + 3.5).toFixed(1)}">${esc(fmtB(vals[i]))}</text>`;
+          <path d="M${R + 2} ${top.toFixed(1)}H${2 * R + 8}L${2 * R + 14} ${y.toFixed(1)}" fill="none" stroke="#17130f" stroke-width="0.7" stroke-dasharray="2 2"/>
+          <text x="${2 * R + 18}" y="${(y + 3.5).toFixed(1)}">${esc(fmtB(vals[i]))}</text>`;
       }).join("");
-      box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${circles}</svg><span>${k < 1 ? `Circles at ${Math.round(k * 100)}% of their size on the map now.` : "Circle sizes as drawn on the map now."}</span>`;
+      box.innerHTML = `<svg width="${W}" height="${H.toFixed(0)}" viewBox="0 0 ${W} ${H.toFixed(0)}">${circles}</svg><span>${k < 1 ? "Scaled to fit; the ratios hold." : "Circle sizes as drawn on the map now."}</span>`;
     } else {
       let k = 1;
       if (sizes[0].px > 84) k = 84 / sizes[0].px;
@@ -164,7 +206,7 @@ export function createUI(model, app) {
         return `<rect x="${x}" y="${(H - 14 - h).toFixed(1)}" width="${cw}" height="${h.toFixed(1)}" fill="${RAMP[[4, 2, 0][i]]}" stroke="#17130f" stroke-width="0.8"/>
           <text x="${x + cw / 2}" y="${H - 2}" text-anchor="middle">${esc(fmtB(vals[i]))}</text>`;
       }).join("");
-      box.innerHTML = `<svg width="${6 + 3 * 46}" height="${H.toFixed(0)}" viewBox="0 0 ${6 + 3 * 46} ${H.toFixed(0)}">${cols}</svg><span>${k < 1 ? `Columns drawn at ${Math.round(k * 100)}% of their height` : "Column heights"} as seen at the centre of the map now; nearer columns look taller.</span>`;
+      box.innerHTML = `<svg width="${6 + 3 * 46}" height="${H.toFixed(0)}" viewBox="0 0 ${6 + 3 * 46} ${H.toFixed(0)}">${cols}</svg><span>${k < 1 ? "Scaled to fit; the ratios hold." : "As tall as at the map’s centre."} Nearer columns look taller.</span>`;
     }
   }
   $("#legend").addEventListener("click", (e) => {
@@ -197,16 +239,34 @@ export function createUI(model, app) {
           // a blank is not a big number: not-reported is a low hatched stub set apart at the end
           const h = v == null ? 0 : mt.categorical ? 46 : v === 0 ? 0 : Math.max(3, (v / max) * 100);
           const firstNa = (v == null && i > 0 && rows[i - 1].v != null) || (mt.categorical && v != null && i > 0 && rows[i - 1].m.waterKey !== m.waterKey);
+          // a status (or a blank) shared by neighbours is printed once, over its whole group;
+          // the repeats stay in each button's name for screen readers
+          const grouped = mt.categorical || v == null;
+          const lead = !grouped || i === 0 || firstNa;
+          const valCls = grouped ? (lead ? " is-lead" : " is-rep") : "";
           const color = mt.categorical ? WATER[m.waterKey].color : v == null || v === 0 ? "" : sc.cls.color(v);
           const label = valueLabel(mt, m, v);
           const flags = flagsFor(m, metric);
-          return `<button type="button" class="rb${sel === m ? " is-sel" : ""}${firstNa ? " rb--gap" : ""}" data-id="${m.id}" aria-pressed="${sel === m}" aria-label="${esc(m.name)}: ${esc(label)}${flags.length ? ". Check: " + esc(flags[0]) : ""}">
-            <span class="rb__track" aria-hidden="true"><span class="rb__col${v == null ? " is-na" : ""}${v === 0 ? " is-zero" : ""}" style="height:${h}%;${color ? `background:${color}` : ""}"></span>
-            <span class="rb__val${v == null ? " is-na" : ""}" style="bottom:${h}%">${v == null ? "not reported" : esc(label)}${flags.length ? FLAG : ""}</span></span>
-            <span class="rb__lbl" aria-hidden="true">${esc(m.name)}</span></button>`;
+          // the button is named by what it shows (value, then place), so a voice command that
+          // reads the screen matches it; a shortened name on screen is spelled out for readers
+          const short = abbrev(m.name);
+          return `<button type="button" class="rb${sel === m ? " is-sel" : ""}${firstNa ? " rb--gap" : ""}" data-id="${m.id}" aria-pressed="${sel === m}">
+            <span class="rb__track"><span class="rb__col${v == null ? " is-na" : ""}${v === 0 ? " is-zero" : ""}" style="height:${h}%;${color ? `background:${color}` : ""}" aria-hidden="true"></span>
+            <span class="rb__val${v == null ? " is-na" : ""}${valCls}" style="bottom:${h}%">${v == null ? "not reported" : esc(label)}${flags.length ? `${FLAG}<span class="sr-only"> (flagged: ${esc(flags[0])})</span>` : ""}</span></span>
+            <span class="rb__lbl"><span class="rb__full">${esc(m.name)}</span>${short !== m.name ? `<span class="rb__short" aria-hidden="true">${esc(short)}</span><span class="rb__sr sr-only">${esc(m.name)}</span>` : ""}</span></button>`;
         })
         .join("")}</div>`;
+    fitRank();
   }
+  // a name that does not fit its column switches to the map's abbreviation (S.L. Ruiz), never
+  // to a cut-off "San Lorenzo …"
+  function fitRank() {
+    for (const l of document.querySelectorAll("#rank .rb__lbl")) {
+      l.classList.remove("is-short");
+      if (l.querySelector(".rb__short") && l.scrollWidth > l.clientWidth + 1) l.classList.add("is-short");
+    }
+  }
+  addEventListener("resize", () => requestAnimationFrame(fitRank));
   $("#rank").addEventListener("click", (e) => {
     const b = e.target.closest(".rb");
     if (b) app.selectMun(model.byId.get(b.dataset.id));
@@ -342,7 +402,7 @@ export function createUI(model, app) {
     // the table follows the map's measure unless the reader has chosen a sort for this municipality
     if (!state.sort || state.sort.mun !== m.id || (!state.sort.user && state.sort.metric !== mt)) state.sort = { mun: m.id, metric: mt, key: bmetric ?? "name", dir: bmetric ? -1 : 1, user: false };
     const sortKey = state.sort;
-    const cols = ["farmers", "individuals", "families", "cases", "area", "water"].filter((k) => hasBgyData(m, k));
+    const cols = ["water", "farmers", "individuals", "families", "cases", "area"].filter((k) => hasBgyData(m, k));
     const rows = m.barangays.slice().sort((a, b) => {
       if (sortKey.key === "name") return a.name.localeCompare(b.name) * sortKey.dir;
       const va = bgyValue(a, sortKey.key), vb = bgyValue(b, sortKey.key);
@@ -350,7 +410,7 @@ export function createUI(model, app) {
       return (va - vb) * sortKey.dir || a.name.localeCompare(b.name);
     });
     const bmax = sortKey.key !== "name" ? Math.max(...m.barangays.map((b) => bgyValue(b, sortKey.key) ?? 0)) || 1 : 1;
-    const colLabel = { farmers: "Farmers", individuals: "People", families: "Families", cases: "Cases", area: "Ha, partial damage", water: "Water" };
+    const colLabel = { farmers: "Farmers", individuals: "Individuals", families: "Families", cases: "Cases", area: "Ha, partial damage", water: "Water" };
     const healthItems = m.health?.items?.filter((x) => x.cases != null) ?? [];
     const allFlags = Object.entries(m.flags);
 
@@ -371,7 +431,7 @@ export function createUI(model, app) {
     body.innerHTML = `
       <nav class="crumbs" aria-label="Breadcrumb"><button type="button" data-act="home">Camarines Norte</button><span aria-hidden="true">/</span><span aria-current="page">${esc(m.name)}</span><span class="standing">${esc(standing)}</span></nav>
       <h2 class="p-title" id="panel-title" tabindex="-1">${esc(m.name)}</h2>
-      <div class="p-sub">${waterPill(m.waterKey, m.water?.value ? `Water: ${m.water.value}` : "Water: not reported")}${m.affectedBarangays ? `<span>${fmt.int(m.affectedBarangays.value)} barangays affected</span>` : ""}</div>
+      <div class="p-sub">${waterPill(m.waterKey, m.waterKey !== "none" ? `Water: ${WATER[m.waterKey].label}` : "Water: not reported")}${m.affectedBarangays ? `<span>${fmt.int(m.affectedBarangays.value)} barangays affected</span>` : ""}</div>
       <div id="bcard" class="bcard-slot"></div>
       ${decl ? `<div class="p-sec"><div class="banner"><b>State of Calamity:</b> ${esc(decl)}${cellChip(m.declaration.src, true)}</div></div>` : ""}
 
@@ -379,7 +439,7 @@ export function createUI(model, app) {
         <div class="stats">
           ${stat("Farmers & fisherfolk", m.farmers, fmt.int, "farmers", m)}
           ${stat("Individuals", m.individuals, fmt.int, "individuals", m)}
-          ${stat("Families / households", m.families, fmt.int, "families", m)}
+          ${stat("Families", m.families, fmt.int, "families", m)}
           ${stat("Illness cases", m.health?.total, fmt.int, "cases", m)}
           ${stat("Value lost", m.value, fmt.pesoShort, "value", m)}
           ${stat("Area affected", m.area, fmt.ha, "area", m)}
@@ -390,11 +450,11 @@ export function createUI(model, app) {
       </section>
 
       ${crops ? `<section class="p-sec">${sec("Agricultural losses", "by commodity")}
-        ${bars(crops.map((c) => ({ l: `${c.crop}${c.area ? ` · ${c.area}` : ""}${c.volume ? ` · ${c.volume}` : ""}`, v: c.value, src: c.src })), fmt.pesoShort)}</section>` : ""}
+        ${bars(crops.map((c) => ({ l: `${c.crop}${c.area ? ` · ${tidyNum(c.area)}` : ""}${c.volume ? ` · ${tidyNum(c.volume)}` : ""}`, v: c.value, src: c.src })), fmt.pesoShort)}</section>` : ""}
 
       ${healthItems.length ? `<section class="p-sec">${sec("Health", esc(m.health.period ?? ""))}
         ${bars(healthItems.map((x) => ({ l: x.illness, v: x.cases, src: x.src })))}
-        ${m.healthNote ? `<p class="p-small">${esc(m.healthNote.value.replace(/\s+/g, " ").trim())}${cellChip(m.healthNote.src, true)}</p>` : ""}</section>` : ""}
+        ${m.healthNote ? `<p class="p-small">“${esc(m.healthNote.value.replace(/\s+/g, " ").trim())}${m.healthNote.truncated ? `…”<span class="sic" title="The cell ends here in the source sheet">[text cut off in the sheet]</span>` : "”"}${cellChip(m.healthNote.src, true)}</p>` : ""}</section>` : ""}
 
       ${issues.length ? `<section class="p-sec">${sec("Issues &amp; concerns")}<div class="issues">
         ${issues.map(([k, iv]) => `<div class="issue"><div class="issue__k">${esc(ISSUE_LABEL[k] ?? k)}${cellChip(iv.src, true)}</div><div class="issue__t">${esc(iv.value.replace(/\s*\n\s*/g, " "))}</div></div>`).join("")}</div></section>` : ""}
@@ -475,7 +535,7 @@ export function createUI(model, app) {
       const peers = m.barangays.map((x) => bgyValue(x, k)).filter((x) => x != null);
       const higher = peers.filter((x) => x > v).length;
       const share = peers.reduce((a, x) => a + x, 0);
-      return `<div class="bcard__f${app.state.metric === k ? " is-on" : ""}">${cellChip(f?.src)}<b>${k === "area" ? `${fmt.dec1(v)}<small> ha</small>` : fmt.int(v)}</b><span>${esc(label)}</span><i>${ordinal(higher + 1)} of ${peers.length} in ${esc(m.name)}</i>${share ? `<i>${(v / share) * 100 < 1 ? "under 1" : Math.round((v / share) * 100)}% of their sum</i>` : ""}</div>`;
+      return `<div class="bcard__f${app.state.metric === k ? " is-on" : ""}">${cellChip(f?.src)}<b>${k === "area" ? `${fmt.dec1(v)}<small> ha</small>` : fmt.int(v)}</b><span>${esc(label)}</span><i>${ordinal(higher + 1)} of ${peers.length} in ${esc(m.name)}</i>${share ? `<i>${(v / share) * 100 < 1 ? "&lt;1" : Math.round((v / share) * 100)}% of ${esc(m.name)}’s barangay total</i>` : ""}</div>`;
     }).join("");
     const offshore = m.away?.bgys.includes(b);
     const water = b.waterKey !== "none" ? waterPill(b.waterKey, `Water: ${WATER[b.waterKey].label}${b.waterPct ? ` · ${b.waterPct.value}%` : ""}`) : "";
@@ -515,6 +575,8 @@ export function createUI(model, app) {
   function setSheet(i, { animate = true } = {}) {
     sheetStop = Math.max(0, Math.min(STOPS.length - 1, i));
     document.documentElement.classList.toggle("is-sheet-full", sheetStop === STOPS.length - 1);
+    // folded down to its lip, the sheet shows its title, not a row cut in half
+    if (sheetStop === 0) body.scrollTo({ top: 0, behavior: animate && !reduceMotion ? "smooth" : "auto" });
     panel.style.transition = animate ? "" : "none";
     document.getElementById("index").style.transition = panel.style.transition;
     document.documentElement.style.setProperty("--sheet-h", `${STOPS[sheetStop] * 100}dvh`);
@@ -573,8 +635,8 @@ export function createUI(model, app) {
       html = `<div class="tip__h">${esc(m.name)}</div><div class="tip__s">Municipality · ${m.barangays.length} barangays listed</div>`;
       for (const k of [mt.id, ...["farmers", "individuals", "cases", "value", "water"].filter((x) => x !== mt.id)]) {
         const v = munValue(m, k);
-        const label = k === "water" ? WATER[m.waterKey].label : v == null ? "not reported" : METRIC[k].fmt(v);
-        html += `<div class="tip__r${k === mt.id ? " is-key" : ""}${v == null && k !== "water" ? " is-na" : ""}"><span>${esc(METRIC[k].label)}</span><b>${esc(label)}${flagsFor(m, k).length ? FLAG : ""}</b></div>`;
+        const label = k === "water" ? (m.waterKey === "none" ? "not reported" : WATER[m.waterKey].label) : v == null ? "not reported" : METRIC[k].fmt(v);
+        html += `<div class="tip__r${k === mt.id ? " is-key" : ""}${v == null ? " is-na" : ""}"><span>${esc(METRIC[k].label)}</span><b>${esc(label)}${flagsFor(m, k).length ? FLAG : ""}</b></div>`;
       }
       const f = flagsFor(m, mt.id);
       if (f.length) html += `<div class="tip__flag">${FLAG}<span>${esc(f[0])}</span></div>`;
@@ -700,19 +762,20 @@ export function createUI(model, app) {
   // ---------------------------------------------------------------- table modal + downloads
   const tm = $("#table-modal");
   // The ledger: every figure in one sortable table, by municipality or by barangay.
+  // columns run in the index's order, under the same names
   const TCOLS = [
-    ["Families", "families", fmt.int],
-    ["Individuals", "individuals", fmt.int],
     ["Farmers & fisherfolk", "farmers", fmt.int],
+    ["Individuals", "individuals", fmt.int],
+    ["Families", "families", fmt.int],
     ["Illness cases", "cases", fmt.int],
-    ["Area affected (ha)", "area", fmt.dec1],
     ["Value lost (₱)", "value", (v) => fmt.int(Math.round(v))],
+    ["Area affected (ha)", "area", fmt.dec1],
     ["Request lines", "needs", fmt.int],
   ];
   const BCOLS = [
-    ["Families", "families", fmt.int],
-    ["Individuals", "individuals", fmt.int],
     ["Farmers & fisherfolk", "farmers", fmt.int],
+    ["Individuals", "individuals", fmt.int],
+    ["Families", "families", fmt.int],
     ["Illness cases", "cases", fmt.int],
     ["Partial damage (ha)", "area", fmt.dec1],
   ];
@@ -742,7 +805,7 @@ export function createUI(model, app) {
       const rows = ledgerSort(muns, (m, k) => m.metrics[k], (m) => m.name);
       html = `<table class="dtable"><caption class="sr-only">Every municipality’s reported figures. Select a column heading to sort; select a name to open its dossier.</caption><thead><tr>${lth("name", "Municipality")}${lth("water", "Water sources", "txt")}${TCOLS.map((c) => lth(c[1], c[0])).join("")}<th scope="col" class="txt">State of Calamity</th></tr></thead>
       <tbody>${rows.map((m) => `<tr><th scope="row"><button type="button" data-id="${m.id}">${esc(m.name)}</button></th><td class="txt">${waterPill(m.waterKey)}</td>${TCOLS.map(([, k, ff]) => { const v = m.metrics[k]; const f = flagsFor(m, k); return `<td class="${v == null ? "na" : ""}${f.length ? " is-flagged" : ""}">${v == null ? NA : esc(ff(v))}${flagMark(f)}</td>`; }).join("")}<td class="txt small">${esc(m.declaration?.value ?? "Covered by SP Res. 803-2026")}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><th scope="row">Reported total</th><td class="txt">${totals.critical} critical</td>${TCOLS.map(([, k, ff]) => `<td>${esc(ff(muns.reduce((s2, m) => s2 + (m.metrics[k] ?? 0), 0)))}<small>${rep[k]} of ${N}</small></td>`).join("")}<td></td></tr></tfoot></table>
+      <tfoot><tr><th scope="row">Reported total</th><td class="txt">${totals.critical} critical</td>${TCOLS.map(([, k, ff]) => `<td>${esc(ff(muns.reduce((s2, m) => s2 + (m.metrics[k] ?? 0), 0)))}<small>${rep[k]} of ${N}</small>${totals.flaggedCount[k] ? `<small class="clean">${esc(ff(totals.clean[k]))} without ${totals.flaggedCount[k]} flagged</small>` : ""}</td>`).join("")}<td></td></tr></tfoot></table>
       <p class="p-small">“—” means the sheet has no value for that field. Totals are the sum of the figures reported (the count under each says how many), not bounds, and the head-count columns overlap: do not add them together. ${FLAG} marks figures that look like typing artefacts; they are shown exactly as reported. Blanks stay at the bottom whichever way a column is sorted.</p>`;
     } else {
       const all = muns.flatMap((m) => m.barangays.map((b) => b));
@@ -802,14 +865,14 @@ export function createUI(model, app) {
     // every figure keeps its address in the source sheet, so any row can be checked by hand;
     // municipal "area affected" and barangay "partial damage" are different measures, so they
     // get separate columns rather than sharing one
-    const head = ["level", "municipality", "barangay", "psgc", "families", "individuals", "farmers_fisherfolk", "illness_cases", "illness_period", "area_affected_ha", "area_note", "partial_damage_ha", "value_lost_php", "water_status", "state_of_calamity", "request_lines", "requests_costed_php", "data_check", "source_cells"];
+    const head = ["level", "municipality", "barangay", "psgc", "farmers_fisherfolk", "individuals", "families", "illness_cases", "illness_period", "area_affected_ha", "area_note", "partial_damage_ha", "value_lost_php", "water_status", "state_of_calamity", "request_lines", "requests_costed_php", "data_check", "source_cells"];
     const cells = (o, keys) => keys.map(([k, f]) => (o[f]?.src ? `${k}=${o[f].src}` : "")).filter(Boolean).join("; ");
     const lines = [head.join(",")];
     for (const m of muns) {
       const checks = [...new Set(Object.values(m.flags).flat())].join(" ");
       const src = [cells(m, [["families", "families"], ["individuals", "individuals"], ["farmers", "farmers"], ["area", "area"], ["value", "value"], ["water", "water"], ["calamity", "declaration"]]), m.health?.total?.src ? `cases=${m.health.total.src}` : "", m.needs?.[0]?.src ? `requests=${m.needs[0].src}` : ""].filter(Boolean).join("; ");
-      lines.push(["municipality", m.name, "", m.psgc, num(m.metrics.families), num(m.metrics.individuals), num(m.metrics.farmers), num(m.metrics.cases), m.health?.period ?? "", num(m.metrics.area, 2), m.area?.note ?? "", "", num(m.metrics.value, 2), m.water?.value, m.declaration?.value, num(m.metrics.needs), num(m.metrics.needsAmount, 2), checks, src].map(q).join(","));
-      for (const b of m.barangays) lines.push(["barangay", m.name, b.name, b.psgc, num(b.families?.value), num(b.individuals?.value), num(b.farmers?.value), num(b.cases?.value), "", "", "", num(b.partialHa?.value, 2), "", b.water?.value, "", "", "", "", cells(b, [["families", "families"], ["individuals", "individuals"], ["farmers", "farmers"], ["cases", "cases"], ["partial_ha", "partialHa"], ["water", "water"]])].map(q).join(","));
+      lines.push(["municipality", m.name, "", m.psgc, num(m.metrics.farmers), num(m.metrics.individuals), num(m.metrics.families), num(m.metrics.cases), m.health?.period ?? "", num(m.metrics.area, 2), m.area?.note ?? "", "", num(m.metrics.value, 2), m.water?.value, m.declaration?.value, num(m.metrics.needs), num(m.metrics.needsAmount, 2), checks, src].map(q).join(","));
+      for (const b of m.barangays) lines.push(["barangay", m.name, b.name, b.psgc, num(b.farmers?.value), num(b.individuals?.value), num(b.families?.value), num(b.cases?.value), "", "", "", num(b.partialHa?.value, 2), "", b.water?.value, "", "", "", "", cells(b, [["families", "families"], ["individuals", "individuals"], ["farmers", "farmers"], ["cases", "cases"], ["partial_ha", "partialHa"], ["water", "water"]])].map(q).join(","));
     }
     // a byte-order mark so spreadsheet apps read the ñ correctly
     download("camarines-norte-elnino.csv", "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
@@ -834,23 +897,30 @@ export function createUI(model, app) {
     openTable,
     setSheet,
     setMetric(metric) {
+      renderLegend(metric);
+      renderRank(metric);
+      updatePeek();
+      railFit();
       document.querySelectorAll("#rail [data-metric]").forEach((b) => {
         const on = b.dataset.metric === metric;
         b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", String(on));
-        // the phone strip scrolls sideways: bring the measure in force into view
+        // the measure in force is always in view: the phone strip scrolls sideways to it, a
+        // short list scrolls just far enough to show it whole
         if (on && rail.scrollWidth > rail.clientWidth + 4) {
           const x = b.offsetLeft - rail.clientWidth / 2 + b.offsetWidth / 2;
           rail.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? "auto" : "smooth" });
+        } else if (on && rail.scrollHeight > rail.clientHeight + 4) {
+          const top = b.offsetTop - rail.offsetTop, bottom = top + b.offsetHeight;
+          if (top < rail.scrollTop) rail.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
+          else if (bottom > rail.scrollTop + rail.clientHeight) rail.scrollTo({ top: bottom - rail.clientHeight, behavior: reduceMotion ? "auto" : "smooth" });
         }
       });
-      renderLegend(metric);
-      renderRank(metric);
-      updatePeek();
     },
-    refreshLegend() { renderLegend(app.state.metric); },
+    refreshLegend() { renderLegend(app.state.metric); railFit(); },
     refreshSelection() {
       renderLegend(app.state.metric);
+      railFit();
       renderRank(app.state.metric);
       renderPanel();
     },

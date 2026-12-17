@@ -44,11 +44,11 @@ export function buildChapters(model) {
     },
     {
       title: `${fmt.int(totals.farmers)} farmers and fisherfolk affected`,
-      text: `Every municipality reports affected farmers. ${names(farmers.slice(0, 3))} carry the most: ${farmers.slice(0, 3).map((m) => num(m, "farmers")).join(", ")}.${farmers.slice(0, 3).some((m) => flagsFor(m, "farmers").length) ? " Flagged figures are shown as reported; the dossier says why each is questioned." : ""}`,
+      text: `Every municipality reports affected farmers. ${names(farmers.slice(0, 3))} carry the most: ${farmers.slice(0, 3).map((m) => num(m, "farmers")).join(", ")}.${totals.flaggedCount.farmers ? ` Without the ${say(totals.flaggedCount.farmers)} flagged figure${totals.flaggedCount.farmers === 1 ? "" : "s"}, the total is ${fmt.int(totals.clean.farmers)}; the dossier says why each is questioned.` : ""}`,
       metric: "farmers", sel: null, cam: { bearing: -10, pitch: 60 },
     },
     {
-      title: `Capalonga: ${fmt.int(cap.metrics.individuals)} people, a ${fmt.pesoShort(cap.metrics.needsAmount)} plan`,
+      title: `Capalonga: ${fmt.int(cap.metrics.individuals)} individuals, a ${fmt.pesoShort(cap.metrics.needsAmount)} plan`,
       text: `${num(cap, "families")} families across ${cap.barangays.length} barangays. Capalonga is the only LGU to put a cost on its requests: ${say(capCosted.length)} costed lines, ${fmt.pesoShort(cap.metrics.needsAmount)} in all. The largest: ${capCosted.slice(0, 2).map((n) => `“${sic(n.item)}” (${fmt.pesoShort(n.amount)})`).join(" and ")}.`,
       metric: "individuals", sel: "capalonga",
     },
@@ -68,7 +68,7 @@ export function buildChapters(model) {
       metric: "cases", sel: "jose-panganiban",
     },
     {
-      title: `${totals.needsItems} requests listed`,
+      title: `${totals.needsItems} request lines`,
       text: `The sheet lists ${totals.needsItems} request lines; some LGUs itemise and others write one line, so the count says how the lists were written, not how great the need is. ${waterNeeds} of the lines are about <b>water supply</b>: tankers, pumps, wells, rainwater harvesting and purification. The rest cover seeds and irrigation, fishing gear, health supplies, cash aid and fuel.`,
       metric: "needs", sel: null, cam: { bearing: -18, pitch: 50 },
     },
@@ -127,7 +127,9 @@ export function createStory(model, app) {
     saved = { metric: app.state.metric, sel: app.state.sel, selBgy: app.state.selBgy, cam: app.map.getCamera?.() };
     el.hidden = false;
     document.body.classList.add("is-story");
-    paused = matchMedia("(prefers-reduced-motion: reduce)").matches; // no auto-advance when motion is reduced
+    // no auto-advance when motion is reduced, nor on a chapter opened from its address: a shared
+    // chapter stays on screen until its reader moves on
+    paused = fromUrl || matchMedia("(prefers-reduced-motion: reduce)").matches;
     $("#story-pause").textContent = paused ? "Play" : "Pause";
     show(n);
     cancelAnimationFrame(raf);
