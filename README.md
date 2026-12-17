@@ -4,28 +4,42 @@ An interactive 3D map of El Niño impacts in Camarines Norte, built from the OCD
 *General Situation in regard with El Niño Impacts* (Camarines Norte sheet, as of November 16, 2026).
 
 *Tagtuyot* is Filipino for drought. The site is designed as a civil-defence field atlas left out in
-the sun: bone paper, carbon ink and one vermilion sun. The map is a paper relief model. The 12
-municipalities stand as blocks whose height and colour follow the selected metric. Select one and
-its block splits into its barangays, with a full dossier beside the map.
-
-While the data loads, the province's real coastline is drawn in ink in step with the download.
-It is drawn exactly where the map will place it, so when the loading sheet lifts the line stays put.
-The sun lands in the masthead, the sheet tilts into 3D and the blocks rise from the centre outward.
-Nothing streams in afterwards. Relief shading and satellite imagery load only if you switch them on.
+the sun: bone paper, carbon ink and one vermilion sun. While the data loads, the province's real
+coastline is drawn in ink in step with the download, exactly where the map will place it; the sun
+then lands in the masthead and becomes the logo. The full intro plays once per session. Repeat
+visits, shared links and reduced-motion settings get a short version, and a click, `Esc`, `Enter`
+or `Space` skips it.
 
 ## Design system
 
 - **Type**: Fraunces (headlines, reading text), Archivo condensed (figures), IBM Plex Mono
-  (references, coordinates, labels).
-- **Colour**: paper `#efe8da`, ink `#17130f` and the sun `#e0461d`, used only as an accent. The data
-  ramp runs straw → burnt sienna → oxblood (more is darker). Water status has its own reserved colours,
-  always shown with an icon and a word.
-- **Surfaces**: printed sheets with hairline rules and square corners, crop marks on the loader, and
-  a rubber stamp for the State of Calamity.
-- **Model rules**: no block is ever extruded to zero height (zero-height prisms flicker against the
-  ground), and no flat fill sits under the blocks in 3D. Islets keep their municipality's colour but
-  stay low, so a small offshore island never becomes a tall spike. Relief shading is masked at the
-  shoreline, because the elevation tiles include bathymetry.
+  (references, labels). All three are self-hosted subsets (`src/fonts/`, about 210 KB in all,
+  ₱ included), built by `scripts/build_fonts.py`.
+- **Colour**: paper `#efe8da`, ink `#17130f` and the sun `#e0461d`, used only as an accent. Counts use
+  five stepped classes from straw to umber (more is darker). The steps are equal and start at a
+  round number, so the darkest class is always in use. Water status has its own reserved colours,
+  always shown with an icon and a word. Text meets WCAG AA contrast.
+- **Surfaces**: printed sheets with hairline rules and square corners. The map keeps cartographic
+  furniture: a scale bar, a north arrow that resets the bearing, and margin notes.
+
+## How the map encodes the numbers
+
+- **3D**: every municipality (or barangay) gets a column with **the same footprint**, so only the
+  height carries the value. A large municipality no longer looks worse just for being large.
+- **2D** (the default on phones): proportional circles; the **area** of a circle is proportional
+  to the value.
+- **The ground stays neutral paper**, and places that did not report are hatched. Colouring land by
+  a raw count would again reward area.
+- **Water status** is a property of a place, not a count, so it alone is drawn as a flat fill.
+- The **map, key and ranking share one scale** (`scaleFor` in `src/data.js`). Barangays are drawn on
+  their municipality's own scale, or on one province-wide scale (the key has the switch).
+- **Every data label is placed; none is silently dropped** (`src/labels.js`). Each label tries
+  positions around its mark and takes the cheapest one. The cost counts collisions with other
+  labels, the panels and other marks, plus crossing leaders, plus distance. A label set away from
+  its mark gets a leader line. On a small map (landscape phones) labels switch to one line with map
+  abbreviations, and only the five largest values carry names.
+- **No WebGL?** The same map is drawn flat in SVG (`src/flatmap.js`), with the same circles, classes,
+  labels, water fills and clicks.
 
 ## What you can do
 
@@ -43,7 +57,13 @@ Nothing streams in afterwards. Relief shading and satellite imagery load only if
 - **Shareable links**: the URL keeps the view, e.g. `#/jose-panganiban?m=cases`.
 - `←`/`→` steps through municipalities, `Esc` backs out, and the 2D/3D, relief and satellite
   toggles are on the map.
-- Works on phones: the panel becomes a bottom sheet. Reduced-motion settings are respected.
+- **Back and Forward work**: opening a place adds a history entry; changing the measure does not.
+- **Data checks**: figures that look like typing artefacts (a 0 entered beside 1,866 farmers, the same
+  number copied across columns that count different things) carry a flag and an explanation.
+- Works on phones: the dossier becomes a bottom sheet you can drag between three heights.
+  Landscape phones get a side-by-side layout. Keyboard and screen-reader use are supported
+  throughout: labelled controls, a live region, focus that returns where it came from, and
+  dialogs that keep focus inside them.
 
 ## Honest by construction
 
@@ -70,7 +90,11 @@ data/geo-src/        PSGC boundary files (municipalities + barangays, Camarines 
 scripts/build_data.py  workbook → public/data/elnino.json (cell-referenced, cleaned)
 scripts/build_geo.mjs  boundaries → public/data/*.geojson (mapshaper), plus manifest.json (file sizes
                        for the loader's progress)
-src/                 app: map.js (MapLibre), ui.js, story.js, data.js, style.css
+scripts/build_fonts.py source fonts → subset woff2 in src/fonts/ (fontTools)
+src/                 app: main.js (boot, URL state, keys), map.js (MapLibre, loaded on demand),
+                     flatmap.js (SVG fallback), labels.js (label placement), layout.js (free map
+                     area), ui.js (panels, table, search), story.js (briefing), data.js (model,
+                     scales, data checks), style.css
 ```
 
 ## Run it
@@ -105,6 +129,6 @@ paths, so it also works from any static host or sub-folder.
 - **Relief (optional)**: [Mapzen / AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
 - **Land**: Natural Earth via world-atlas.
 - **Optional satellite layer**: Esri World Imagery.
-- **Type**: Fraunces, Archivo and IBM Plex Mono (SIL Open Font License), via Fontsource.
+- **Type**: Fraunces, Archivo and IBM Plex Mono (SIL Open Font License), from Google Fonts' sources.
 - **Built with**: [MapLibre GL JS](https://maplibre.org/), [Vite](https://vite.dev/) and
   [mapshaper](https://github.com/mbloch/mapshaper).

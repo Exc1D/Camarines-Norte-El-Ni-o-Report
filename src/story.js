@@ -27,7 +27,7 @@ export function buildChapters(model) {
     },
     {
       title: `${critical.length} municipalities report critical water sources`,
-      text: `${names(critical)} report <b>critical</b> water sources; ${names(below)} are <b>below normal</b>. Rings pulse over the critical LGUs.`,
+      text: `${names(critical)} report <b>critical</b> water sources; ${names(below)} are <b>below normal</b>. Water status is the one measure the map fills as an area: it describes a place, not a head count.`,
       metric: "water", sel: null, cam: { bearing: -30, pitch: 55 },
     },
     {
@@ -66,23 +66,26 @@ export function buildChapters(model) {
 export function createStory(model, app) {
   const chapters = buildChapters(model);
   const el = $("#story");
-  let i = 0, timer = null, t0 = 0, paused = false, raf = null, elapsed = 0;
+  const prevBtn = $("#story-prev");
+  let i = 0, t0 = 0, paused = false, raf = null, elapsed = 0, saved = null;
 
   function show(n) {
-    i = (n + chapters.length) % chapters.length;
+    i = Math.max(0, Math.min(chapters.length - 1, n));
     const c = chapters[i];
     $("#story-step").textContent = `Briefing · chapter ${i + 1} of ${chapters.length}`;
     $("#story-num").textContent = String(i + 1).padStart(2, "0");
     $("#story-title").innerHTML = c.title;
     $("#story-text").innerHTML = c.text;
+    prevBtn.disabled = i === 0;
+    $("#story-next").setAttribute("aria-label", i === chapters.length - 1 ? "Finish the briefing" : "Next chapter");
     el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
     app.setMetric(c.metric, { silent: true });
     const m = c.sel ? model.byId.get(c.sel) : null;
     app.selectMun(m, { fly: false, silent: true });
-    if (m) app.map.flyToMun(m, { duration: 3200, bearing: i % 2 ? 25 : -25 });
+    if (m) app.map.flyToMun(m, { duration: 3000, bearing: i % 2 ? 22 : -22 });
     else {
-      const cam = app.map.camFor(app.map.provinceBbox, { zoomAdj: 0.1, ...c.cam });
-      app.map.easeCamera({ ...cam, duration: 3600, curve: 1.2 });
+      const cam = app.map.camFor(app.map.provinceBbox, c.cam);
+      app.map.easeCamera({ ...cam, duration: 3200, curve: 1.2 });
     }
     elapsed = 0;
     t0 = performance.now();
@@ -99,35 +102,44 @@ export function createStory(model, app) {
     raf = requestAnimationFrame(loop);
   }
   function start() {
+    if (!el.hidden) return;
+    // remember where the reader was, to return them there afterwards
+    saved = { metric: app.state.metric, sel: app.state.sel, selBgy: app.state.selBgy, cam: app.map.getCamera?.() };
     el.hidden = false;
     document.body.classList.add("is-story");
-    paused = false;
-    $("#story-pause").textContent = "Pause";
+    paused = matchMedia("(prefers-reduced-motion: reduce)").matches; // no auto-advance when motion is reduced
+    $("#story-pause").textContent = paused ? "Play" : "Pause";
     show(0);
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
+    $("#story-next").focus();
   }
   function stop() {
+    if (el.hidden) return;
     cancelAnimationFrame(raf);
     el.hidden = true;
     document.body.classList.remove("is-story");
-    app.selectMun(null);
+    const s = saved;
+    saved = null;
+    if (!s) return app.selectMun(null);
+    app.setMetric(s.metric, { silent: true });
+    if (s.selBgy) app.selectBgy(s.selBgy, { fly: false, silent: true });
+    else app.selectMun(s.sel, { fly: false, silent: true });
+    if (s.cam) app.map.easeCamera({ ...s.cam, duration: 1400 });
+    $("#btn-story").focus();
   }
   function togglePause() {
     if (paused) { t0 = performance.now(); paused = false; }
     else { elapsed += performance.now() - t0; paused = true; }
-    $("#story-pause").textContent = paused ? "Resume" : "Pause";
+    $("#story-pause").textContent = paused ? "Play" : "Pause";
   }
-  $("#story-next").addEventListener("click", () => (i === chapters.length - 1 ? stop() : show(i + 1)));
-  $("#story-prev").addEventListener("click", () => show(i - 1));
+  const next = () => (i === chapters.length - 1 ? stop() : show(i + 1));
+  const prev = () => { if (i > 0) show(i - 1); };
+  $("#story-next").addEventListener("click", next);
+  prevBtn.addEventListener("click", prev);
   $("#story-pause").addEventListener("click", togglePause);
   $("#story-exit").addEventListener("click", stop);
   $("#btn-story").addEventListener("click", start);
 
-  return {
-    start, stop, togglePause,
-    next: () => (i === chapters.length - 1 ? stop() : show(i + 1)),
-    prev: () => show(i - 1),
-    get active() { return !el.hidden; },
-  };
+  return { start, stop, togglePause, next, prev, get active() { return !el.hidden; } };
 }

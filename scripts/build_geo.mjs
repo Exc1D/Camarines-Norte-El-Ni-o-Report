@@ -25,37 +25,6 @@ await run(
   `-i ${SRC}/cn-municipalities.json -each 'psgc=adm3_psgc, name=adm3_en' -filter-fields psgc,name ` +
   `-points inner -o precision=0.00001 ${OUT}/municipality-points.geojson format=geojson`
 );
-// Solids for the 3D model: a lightly simplified footprint (clean walls instead of a striped,
-// light-catching coastline), exploded so each islet can be kept low. The mainland of a municipality
-// carries its full height; islets smaller than a fifth of the mainland stay as coloured slabs,
-// otherwise a tiny island far offshore would become a tall, thin spike.
-await run(
-  `-i ${SRC}/cn-municipalities.json -each 'psgc=adm3_psgc, name=adm3_en' -filter-fields psgc,name -clean ` +
-  `-simplify 22% weighted keep-shapes -explode ` +
-  `-o precision=0.00001 ${OUT}/mun-solids.tmp.geojson format=geojson`
-);
-{
-  const fc = JSON.parse(readFileSync(`${OUT}/mun-solids.tmp.geojson`, "utf8"));
-  const area = (ring) => {
-    let a = 0;
-    const k = Math.cos((ring[0][1] * Math.PI) / 180);
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) a += (ring[j][0] * k) * ring[i][1] - (ring[i][0] * k) * ring[j][1];
-    return Math.abs(a / 2);
-  };
-  const largest = {};
-  for (const f of fc.features) {
-    f._a = area(f.geometry.coordinates[0]);
-    largest[f.properties.psgc] = Math.max(largest[f.properties.psgc] ?? 0, f._a);
-  }
-  for (const f of fc.features) {
-    f.properties.part = f._a >= largest[f.properties.psgc] * 0.2 ? "main" : "islet";
-    delete f._a;
-  }
-  writeFileSync(`${OUT}/mun-solids.geojson`, JSON.stringify(fc));
-  const { unlinkSync } = await import("node:fs");
-  unlinkSync(`${OUT}/mun-solids.tmp.geojson`);
-  console.log("solids:", fc.features.filter((f) => f.properties.part === "main").length, "main,", fc.features.filter((f) => f.properties.part === "islet").length, "islets");
-}
 // Province outline (ground fill + glow) and its coastline as lines (for the traced reveal)
 await run(
   `-i ${SRC}/cn-municipalities.json -clean -dissolve ` +
@@ -71,21 +40,23 @@ await run(
   `-each 'psgc=adm4_psgc, mun=adm3_psgc, name=adm4_en' -filter-fields psgc,mun,name,area_km2 -clean ` +
   `-o precision=0.00001 ${OUT}/barangays.geojson format=geojson`
 );
-// Neighbouring provinces (Bicol, CALABARZON, MIMAROPA without Palawan), detailed coastlines
+// Barangay anchor points: where each barangay's column stands and its label hangs
+await run(
+  `-i ${bgyFiles.join(" ")} combine-files -merge-layers -filter 'geo_level=="Bgy"' ` +
+  `-each 'psgc=adm4_psgc, mun=adm3_psgc' -filter-fields psgc,mun -points inner ` +
+  `-o precision=0.00001 ${OUT}/barangay-points.geojson format=geojson`
+);
+// Neighbouring provinces (Bicol, CALABARZON, MIMAROPA without Palawan), dissolved into one land
+// mass: drawn as a single fill whose outline is the neighbours' coastline (no separate coast file).
 await run(
   `-i ${regions} combine-files -merge-layers ${NOT_PALAWAN} -filter 'adm2_psgc!=501600000' ` +
-  `-each 'name=adm2_en' -filter-fields name -clean -simplify 45% keep-shapes ` +
-  `-o precision=0.0001 ${OUT}/context.geojson format=geojson`
+  `-clean -simplify 30% keep-shapes -filter-islands min-area=0.4km2 -dissolve -filter-fields ` +
+  `-o precision=0.0002 geojson-type=FeatureCollection ${OUT}/context.geojson format=geojson`
 );
 // Province borders: shared edges only (no coastlines), including Camarines Norte's land border
 await run(
-  `-i ${regions} combine-files -merge-layers ${NOT_PALAWAN} -clean -simplify 45% keep-shapes -innerlines ` +
-  `-o precision=0.0001 geojson-type=FeatureCollection ${OUT}/borders.geojson format=geojson`
-);
-// Neighbours' coastline only (their outer edge), drawn stronger than the dashed borders
-await run(
-  `-i ${OUT}/context.geojson -dissolve -lines ` +
-  `-o precision=0.0001 geojson-type=FeatureCollection ${OUT}/coast.geojson format=geojson`
+  `-i ${regions} combine-files -merge-layers ${NOT_PALAWAN} -clean -simplify 30% keep-shapes -innerlines ` +
+  `-o precision=0.0002 geojson-type=FeatureCollection ${OUT}/borders.geojson format=geojson`
 );
 // World land (Natural Earth, public domain) with the detailed area cut out and slivers removed
 await run(
@@ -95,6 +66,7 @@ await run(
   `-erase mask target=land ` +
   `-filter-islands min-area=150km2 target=land ` +
   `-filter-slivers target=land ` +
+  `-clip bbox=112,3,134,23 target=land ` +
   `-simplify 30% keep-shapes target=land ` +
   `-o target=land precision=0.01 geojson-type=FeatureCollection ${OUT}/world.geojson format=geojson`
 );
@@ -102,14 +74,14 @@ await run(
 // shoreline (the elevation tiles include bathymetry, which reads as smudges on open water).
 await run(
   `-i ${OUT}/context.geojson ${OUT}/world.geojson ${OUT}/province.geojson combine-files -merge-layers force name=land ` +
-  `-dissolve target=land -rectangle bbox=117,9,129,19 name=sea + ` +
+  `-dissolve target=land -rectangle bbox=119,11,127,17 name=sea + ` +
   `-erase land target=sea ` +
   `-o target=sea precision=0.0001 geojson-type=FeatureCollection ${OUT}/sea.geojson format=geojson`
 );
 // A quiet graticule around the region (every half degree)
 const lines = [];
-for (let x = 116; x <= 130; x += 0.5) lines.push([[x, 6], [x, 20]]);
-for (let y = 6; y <= 20; y += 0.5) lines.push([[116, y], [130, y]]);
+for (let x = 118; x <= 128; x += 0.5) lines.push([[x, 9], [x, 19]]);
+for (let y = 9; y <= 19; y += 0.5) lines.push([[118, y], [128, y]]);
 writeFileSync(
   `${OUT}/graticule.geojson`,
   JSON.stringify({

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Tagtuyot · El Niño 2026 in Camarines Norte</title>
-    <meta name="description" content="Interactive 3D map of El Niño impacts in Camarines Norte: affected farmers, water sources, health, crop losses and needs, by municipality and barangay." />
+    <meta name="description" content="Interactive map of El Niño impacts in Camarines Norte, Philippines: affected farmers, water sources, health, crop losses and needs, by municipality and barangay (OCD Region V data)." />
     <meta name="theme-color" content="#efe8da" />
     <style>
       /* first paint, before any script or stylesheet: the paper loader, never a blank or unstyled page */
@@ -12,117 +12,130 @@
       #app > :not(#intro):not(#map) { visibility: hidden; }
       .intro { position: fixed; inset: 0; background: #efe8da; z-index: 50; }
       .intro__sun { position: absolute; width: 34vmin; height: 34vmin; border-radius: 50%; background: #e0461d; left: 58%; top: 18%; }
+      .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     </style>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23e0461d'/%3E%3C/svg%3E" />
   </head>
   <body>
+    <a class="skip" href="#panel-body">Skip to the report</a>
     <div id="app">
-      <div id="map" aria-label="3D map of Camarines Norte municipalities" role="application"></div>
+      <div id="map" aria-label="Map of Camarines Norte. The same figures are in the ranking, the dossier and the data table." role="region"></div>
       <div class="grain" aria-hidden="true"></div>
 
       <!-- Loader: draws the province's real coastline as the data arrives -->
-      <div id="intro" class="intro" role="status" aria-live="polite">
+      <div id="intro" class="intro">
         <svg class="intro__trace" id="intro-trace" aria-hidden="true"></svg>
         <div class="intro__sun" id="intro-sun" aria-hidden="true"></div>
-        <div class="intro__copy">
+        <div class="intro__copy" aria-hidden="true">
           <div class="intro__kicker">A field atlas of the 2026 drought</div>
-          <h1 class="intro__title" aria-label="Tagtuyot"><span>Tag</span><span>tuyot</span></h1>
-          <p class="intro__sub"><em>El Niño</em> in Camarines Norte</p>
+          <p class="intro__title" lang="fil"><span>Tag</span><span>tuyot</span></p>
+          <p class="intro__sub"><em lang="es">El Niño</em> in Camarines Norte</p>
         </div>
-        <div class="intro__meter"><span id="intro-step">Opening the situation report</span><span class="intro__pct"><b id="intro-pct">0</b>%</span></div>
-        <div class="intro__gloss" aria-hidden="true">tag·tu·yot <i>(n.)</i> drought; a long spell without rain.</div>
-        <i class="crop crop--tl" aria-hidden="true"></i><i class="crop crop--tr" aria-hidden="true"></i><i class="crop crop--bl" aria-hidden="true"></i><i class="crop crop--br" aria-hidden="true"></i>
+        <div class="intro__meter" aria-hidden="true"><span id="intro-step">Opening the situation report</span><span class="intro__pct"><b id="intro-pct">0</b>%</span></div>
+        <div class="intro__gloss" aria-hidden="true"><span lang="fil">tag·tu·yot</span> <i>(n.)</i> drought; a long spell without rain.</div>
+        <p class="sr-only" id="intro-live" role="status">Loading the situation report</p>
+        <button type="button" class="intro__skip" id="intro-skip">Skip intro <kbd>Esc</kbd></button>
       </div>
 
       <!-- Masthead -->
-      <header class="masthead">
-        <a class="mark" href="#/" aria-label="Tagtuyot: back to the province overview"><span class="mark__sun" id="mark-sun" aria-hidden="true"></span><span class="mark__word">Tagtuyot</span></a>
+      <header class="masthead" data-obstacle>
+        <h1 class="masthead__h1"><a class="mark" href="#/"><span class="mark__sun" id="mark-sun" aria-hidden="true"></span><span class="mark__word" lang="fil">Tagtuyot</span><span class="sr-only">: El Niño 2026 in Camarines Norte, back to the province overview</span></a></h1>
         <div class="dateline">
           <span class="dateline__place">Camarines Norte</span>
           <span class="dateline__item">As of <b id="asof"></b></span>
           <span class="dateline__item dateline__sit" id="situation"></span>
         </div>
-        <div class="stamp" id="stamp" title="SP Resolution No. 803-2026">State of Calamity<small>SP Res. 803-2026</small></div>
         <nav class="actions" aria-label="Tools">
-          <button class="act" id="btn-search" title="Search (/)"><span>Search</span><kbd>/</kbd></button>
-          <button class="act" id="btn-table" title="Data table (T)"><span>Table</span><kbd>T</kbd></button>
-          <button class="act act--sun" id="btn-story" title="Play the briefing (P)"><span>Play briefing</span><i aria-hidden="true"></i></button>
+          <button type="button" class="act" id="btn-search" aria-keyshortcuts="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>
+          <button type="button" class="act" id="btn-table" aria-keyshortcuts="t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M3 15h18M9 5v14"/></svg><span>Table</span><kbd aria-hidden="true">T</kbd></button>
+          <button type="button" class="act act--ink" id="btn-story" aria-keyshortcuts="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg><span>Briefing</span></button>
         </nav>
       </header>
 
-      <!-- Index: the headline figures double as the map's metric switch -->
-      <aside class="index" id="index" aria-label="Map metric">
-        <div class="index__head"><span>Index</span><span>select a figure to map it</span></div>
-        <div class="index__list" id="rail" role="list"></div>
-        <div class="legend" id="legend" aria-live="polite"></div>
+      <!-- Index: the headline figures double as the map's measure switch -->
+      <aside class="index" id="index" aria-labelledby="index-h" data-obstacle>
+        <div class="index__head"><h2 id="index-h">Province totals</h2><span>select to map</span></div>
+        <div class="index__list" id="rail" role="group" aria-labelledby="index-h"></div>
+        <div class="legend" id="legend"></div>
       </aside>
 
       <!-- Dossier -->
-      <aside class="panel" id="panel" aria-live="polite">
-        <div class="panel__grip" id="panel-grip" aria-hidden="true"></div>
-        <div class="panel__scroll" id="panel-body"></div>
+      <aside class="panel" id="panel" aria-label="Dossier" data-obstacle>
+        <button type="button" class="panel__grip" id="panel-grip" aria-expanded="false" aria-controls="panel-body" aria-label="Expand the dossier"><i></i></button>
+        <div class="panel__scroll" id="panel-body" tabindex="-1"></div>
       </aside>
 
       <!-- Ranking strip -->
-      <section class="rank" id="rank" aria-label="Municipality ranking"></section>
+      <section class="rank" id="rank" aria-label="Municipality ranking" data-obstacle></section>
 
       <!-- Map controls -->
-      <div class="mapctl" role="toolbar" aria-label="Map view">
-        <button class="mapctl__btn" id="btn-reset" title="Reset view (Esc)">Reset</button>
-        <button class="mapctl__btn is-on" id="btn-2d" title="Toggle 2D / 3D" aria-pressed="true">3D</button>
-        <button class="mapctl__btn" id="btn-terrain" title="Toggle relief shading" aria-pressed="false">Relief</button>
-        <button class="mapctl__btn" id="btn-sat" title="Toggle satellite imagery" aria-pressed="false">Satellite</button>
+      <section class="mapctl" aria-label="Map view">
+        <button type="button" class="mapctl__btn" id="btn-reset" aria-keyshortcuts="Escape">Overview</button>
+        <div class="seg" role="group" aria-label="Map style">
+          <button type="button" class="mapctl__btn" id="btn-flat" aria-pressed="false">2D</button>
+          <button type="button" class="mapctl__btn" id="btn-3d" aria-pressed="true">3D</button>
+        </div>
+        <button type="button" class="mapctl__btn" id="btn-terrain" aria-pressed="false">Relief</button>
+        <button type="button" class="mapctl__btn" id="btn-sat" aria-pressed="false">Satellite</button>
+      </section>
+      <div class="mapscale" id="mapscale">
+        <button type="button" class="mapscale__north" id="btn-north" aria-label="Turn the map north up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 7.5 19 12 15.5 16.5 19z"/><text x="12" y="2" text-anchor="middle">N</text></svg></button>
+        <div class="mapscale__s" aria-hidden="true"><span class="mapscale__bar"></span><span class="mapscale__t"></span></div>
       </div>
 
       <!-- Tooltip -->
-      <div class="tip" id="tip" role="tooltip"></div>
+      <div class="tip" id="tip" aria-hidden="true"></div>
 
-      <!-- Story caption -->
-      <div class="story" id="story" hidden>
+      <!-- Briefing card -->
+      <section class="story" id="story" hidden aria-labelledby="story-title" data-obstacle>
         <div class="story__num" id="story-num" aria-hidden="true"></div>
         <div class="story__body">
           <div class="story__step" id="story-step"></div>
           <h2 class="story__title" id="story-title"></h2>
           <p class="story__text" id="story-text"></p>
+          <div class="story__legend legend" id="story-legend"></div>
           <div class="story__nav">
-            <button class="act" id="story-prev" aria-label="Previous chapter">←</button>
-            <button class="act" id="story-pause" aria-label="Pause">Pause</button>
-            <button class="act" id="story-next" aria-label="Next chapter">→</button>
-            <button class="act story__exit" id="story-exit">Explore the map</button>
+            <button type="button" class="act" id="story-prev" aria-label="Previous chapter">←</button>
+            <button type="button" class="act" id="story-pause">Pause</button>
+            <button type="button" class="act" id="story-next" aria-label="Next chapter">→</button>
+            <button type="button" class="act story__exit" id="story-exit">Back to the map</button>
           </div>
         </div>
-        <div class="story__progress"><i id="story-bar"></i></div>
-      </div>
+        <div class="story__progress" aria-hidden="true"><i id="story-bar"></i></div>
+      </section>
 
-      <!-- Command palette -->
+      <!-- Search -->
       <div class="palette" id="palette" hidden>
-        <div class="palette__box" role="dialog" aria-label="Search municipalities and barangays">
-          <input id="palette-input" type="search" placeholder="Find a municipality or barangay" autocomplete="off" spellcheck="false" />
-          <ul id="palette-list" role="listbox"></ul>
-          <div class="palette__hint"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> go there <kbd>Esc</kbd> close</div>
+        <div class="palette__box" role="dialog" aria-modal="true" aria-labelledby="palette-label">
+          <label class="sr-only" id="palette-label" for="palette-input">Find a municipality or barangay</label>
+          <input id="palette-input" type="search" placeholder="Find a municipality or barangay" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" />
+          <ul id="palette-list" role="listbox" aria-label="Results"></ul>
+          <div class="palette__hint"><span id="palette-count" role="status"></span><span><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> go <kbd>Esc</kbd> close</span></div>
         </div>
       </div>
 
       <!-- Table view -->
       <div class="modal" id="table-modal" hidden>
-        <div class="modal__box" role="dialog" aria-label="Data table">
-          <header class="modal__head">
-            <h2>Camarines Norte <em>the full ledger</em></h2>
+        <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="table-h">
+          <div class="modal__head">
+            <h2 id="table-h">Camarines Norte <em>the full ledger</em></h2>
             <div class="modal__tools">
-              <button class="act" id="dl-csv">Download CSV</button>
-              <button class="act" id="dl-json">Download JSON</button>
-              <button class="act" id="table-close" aria-label="Close">Close</button>
+              <button type="button" class="act" id="dl-csv">Download CSV</button>
+              <button type="button" class="act" id="dl-json">Download JSON</button>
+              <button type="button" class="act act--ink" id="table-close">Close</button>
             </div>
-          </header>
+          </div>
           <div class="modal__body" id="table-body"></div>
         </div>
       </div>
 
+      <!-- Without WebGL the map is drawn flat in SVG; this says why there are no columns -->
+      <p class="nomap" id="nomap" hidden>Flat map: this browser cannot draw the 3D view (WebGL is off). Circle area carries the value.</p>
+
       <footer class="credits" id="credits">
-        Data: OCD Region V, “General Situation in regard with El Niño Impacts” (Camarines Norte sheet), as of <span class="asof"></span> ·
-        Boundaries: NAMRIA &amp; PSA via OCHA COD-AB (CC BY-IGO), <a href="https://github.com/faeldon/philippines-json-maps" target="_blank" rel="noopener">philippines-json-maps</a> ·
-        Land: Natural Earth · Relief (optional): <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a> · Satellite (optional): Esri World Imagery
+        Data: OCD Region V, Camarines Norte sheet, as of <span class="asof"></span> · Boundaries: NAMRIA &amp; PSA via OCHA COD-AB · Land: Natural Earth · Sources in full under “About this data”
       </footer>
+      <p class="sr-only" id="live" role="status" aria-live="polite"></p>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

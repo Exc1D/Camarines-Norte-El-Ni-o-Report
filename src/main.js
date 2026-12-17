@@ -1,26 +1,35 @@
-import "@fontsource-variable/fraunces/full.css";
-import "@fontsource-variable/fraunces/full-italic.css";
-import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource/ibm-plex-mono/latin-400.css";
-import "@fontsource/ibm-plex-mono/latin-500.css";
+import "./fonts.css";
 import "./style.css";
-import { loadAll, METRIC, METRICS } from "./data.js";
-import { createMap } from "./map.js";
+import { loadAll, METRIC, METRICS, WATER, munValue, fmt } from "./data.js";
 import { createUI } from "./ui.js";
 import { createStory } from "./story.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const phone = () => innerWidth <= 760;
+
+// The map needs WebGL. Without it the report still works (totals, ranking, dossier, table);
+// with it, the map code (MapLibre, the largest chunk) downloads in parallel with the data.
+const webgl = (() => {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch { return false; }
+})();
+const mapModule = webgl ? import("./map.js") : null;
 
 // ------------------------------------------------------------------ loader
 // Progress is real: bytes of every file against the build manifest (85%), the type (5%) and the
 // map's first complete frame (10%). The coastline is drawn in step with it, exactly where the map
-// will place it, so when the sheet lifts the line simply stays.
+// will place it, so when the sheet lifts the line simply stays. The full intro plays once per
+// session; repeat visits, deep links and reduced motion get a quick hand-off, and any key or
+// click skips it.
 const intro = document.getElementById("intro");
 const pctEl = document.getElementById("intro-pct");
 const stepEl = document.getElementById("intro-step");
+const liveEl = document.getElementById("intro-live");
 const svg = document.getElementById("intro-trace");
-const parts = { data: 0, fonts: 0, map: 0 };
+const parts = { data: 0, fonts: 0, map: webgl ? 0 : 1 };
 const target = () => parts.data * 0.85 + parts.fonts * 0.05 + parts.map * 0.1;
 const STEPS = [
   [0, "Opening the situation report"],
@@ -28,15 +37,18 @@ const STEPS = [
   [0.4, "Reading 12 municipalities"],
   [0.62, "Reading 280 barangay rows"],
   [0.86, "Setting the type"],
-  [0.93, "Raising the model"],
+  [0.93, "Drawing the map"],
 ];
-let shown = 0, traced = [], head = null, failed = false;
+let quick = reduceMotion || sessionStorage.getItem("tagtuyot:intro") === "seen" || /^#\/[a-z]/.test(location.hash);
+if (quick) intro.classList.add("is-quick");
+let shown = 0, traced = [], head = null, failed = false, lastStep = "";
 function drawProgress() {
   const t = target();
-  shown = reduceMotion ? t : Math.min(t, shown + Math.max(0.002, (t - shown) * 0.09));
+  shown = quick ? t : Math.min(t, shown + Math.max(0.002, (t - shown) * 0.09));
   if (!failed) {
     pctEl.textContent = String(Math.floor(shown * 100));
-    stepEl.textContent = STEPS.filter(([at]) => shown >= at).pop()[1];
+    const step = STEPS.filter(([at]) => shown >= at).pop()[1];
+    if (step !== lastStep) { lastStep = step; stepEl.textContent = step; liveEl.textContent = step; } // announced per step, not per frame
   }
   for (const p of traced) p.el.style.strokeDashoffset = String(p.len * (1 - shown));
   if (head && traced[0]) {
@@ -49,6 +61,13 @@ function drawProgress() {
 }
 requestAnimationFrame(drawProgress);
 const until = (fn) => new Promise((r) => { const k = () => (fn() ? r() : requestAnimationFrame(k)); k(); });
+function skipIntro() {
+  if (quick) return;
+  quick = true;
+  intro.classList.add("is-quick");
+}
+document.getElementById("intro-skip").addEventListener("click", skipIntro);
+intro.addEventListener("click", skipIntro);
 
 Promise.race([
   Promise.all([
@@ -60,7 +79,22 @@ Promise.race([
   sleep(2500),
 ]).then(() => { parts.fonts = 1; intro.classList.add("has-fonts"); });
 
-let base = null;
+let base = null, mapFailed = !webgl;
+function makeMap(provinceLines) {
+  if (base || mapFailed) return;
+  return mapModule.then(({ createMap }) => {
+    if (base) return;
+    try {
+      base = createMap(document.getElementById("map"), { provinceLines, flat: phone() });
+      base.map.on("error", (e) => console.warn("map:", e?.error?.message ?? e));
+      base.loaded.then(traceOutline);
+    } catch (err) {
+      console.warn("The map could not start:", err);
+      mapFailed = true;
+      parts.map = 1;
+    }
+  });
+}
 function traceOutline() {
   if (!base) return;
   base.map.jumpTo(base.startCam());
@@ -82,25 +116,37 @@ const onLoadResize = () => traceOutline();
 addEventListener("resize", onLoadResize);
 
 let model;
+let provinceLinesJson = null;
 try {
   model = await loadAll({
     onProgress: (f) => (parts.data = f),
-    onFile: (key, json) => {
-      if (key !== "provinceLines") return;
-      base = createMap(document.getElementById("map"), { provinceLines: json });
-      base.loaded.then(traceOutline);
-    },
+    onFile: (key, json) => { if (key === "provinceLines") { provinceLinesJson = json; makeMap(json); } },
   });
-  await base.loaded;
+  if (webgl && !mapFailed) {
+    await makeMap(provinceLinesJson);
+    if (base) await Promise.race([base.loaded, sleep(15000).then(() => { throw new Error("map timed out"); })]).catch((err) => { console.warn(err); mapFailed = true; });
+  }
 } catch (err) {
   failed = true;
-  stepEl.textContent = "The report could not be loaded. Check the connection and reload the page.";
+  stepEl.textContent = "The report could not be loaded. Check your connection, then reload the page.";
+  liveEl.textContent = stepEl.textContent;
+  intro.classList.add("is-failed");
   throw err;
 }
 
+// margin notes: the facts a number alone does not say, pinned to their municipality on the map
+{
+  const jp = model.byId.get("jose-panganiban");
+  const cap = model.byId.get("capalonga");
+  model.notes = [];
+  if (jp && /full bed capacity/i.test(jp.issues?.health?.value ?? "")) model.notes.push({ mun: jp.id, text: `Both hospitals at full bed capacity; ${fmt.int(jp.metrics.cases)} illness cases.`, metrics: ["cases", "farmers", "individuals", "families", "needs"] });
+  if (cap?.metrics.needsAmount) model.notes.push({ mun: cap.id, text: `The only costed request: ${fmt.pesoShort(cap.metrics.needsAmount)}, from cloud seeding to water trucks.`, metrics: ["farmers", "individuals", "families", "needs", "value"] });
+}
+
+// ------------------------------------------------------------------ app state
 // The app object is the single place state changes go through.
 const app = {
-  state: { metric: "farmers", sel: null, selBgy: null },
+  state: { metric: "farmers", sel: null, selBgy: null, scope: "local", flat: phone() },
   map: null,
   ui: null,
   story: null,
@@ -110,7 +156,20 @@ const app = {
     app.map.setMetric(id);
     app.ui.setMetric(id);
     app.ui.renderPanel();
-    if (!silent) writeHash();
+    if (!silent) { writeHash(); app.ui.announce(`Mapping ${METRIC[id].short.toLowerCase()}.`); }
+  },
+  setScope(scope) {
+    app.state.scope = scope;
+    app.map.setScope(scope);
+    app.ui.refreshLegend();
+    app.ui.announce(scope === "province" ? "Barangays drawn on one scale for the whole province." : `Barangays drawn on ${app.state.sel?.name ?? "the municipality"}’s own scale.`);
+  },
+  setFlat(flat) {
+    app.state.flat = flat;
+    app.map.setFlat(flat);
+    app.ui.refreshLegend();
+    document.getElementById("btn-flat").setAttribute("aria-pressed", String(flat));
+    document.getElementById("btn-3d").setAttribute("aria-pressed", String(!flat));
   },
   selectMun(m, { fly = true, silent = false } = {}) {
     if (app.state.sel === m && !app.state.selBgy) { if (m && fly) app.map.flyToMun(m); return; }
@@ -120,9 +179,15 @@ const app = {
     app.map.hoverBgy(null);
     app.map.select(m, { fly });
     app.ui.refreshSelection();
-    if (!silent) writeHash();
+    if (!silent) {
+      writeHash({ push: true });
+      if (m) {
+        const v = munValue(m, app.state.metric), mt = METRIC[app.state.metric];
+        app.ui.announce(`${m.name} opened. ${mt.categorical ? `Water sources: ${WATER[m.waterKey].label}` : `${mt.label}: ${v == null ? "not reported" : mt.fmt(v)}`}.`);
+      } else app.ui.announce("Province overview.");
+    }
   },
-  selectBgy(b, { fly = true } = {}) {
+  selectBgy(b, { fly = true, silent = false } = {}) {
     if (!b) return;
     if (app.state.sel !== b.mun) {
       app.state.sel = b.mun;
@@ -132,11 +197,18 @@ const app = {
     app.state.selBgy = b;
     app.map.selectBgy(b, { fly });
     app.ui.scrollToBgy(b);
-    writeHash();
+    if (!silent) { writeHash({ push: true }); app.ui.announce(`Barangay ${b.name}, ${b.mun.name}, shown on the map.`); }
+  },
+  clearBgy() {
+    app.state.selBgy = null;
+    app.map.selectBgy(null);
+    app.ui.renderPanel();
+    writeHash({ push: true });
+    app.map.flyToMun(app.state.sel);
   },
 };
 
-app.map = base.attach(model, {
+const handlers = {
   hover: (hit, ev) => app.ui.showTip(hit, ev),
   click: (hit) => {
     if (hit.bgy) {
@@ -145,75 +217,100 @@ app.map = base.attach(model, {
     }
     if (hit.mun) {
       const m = model.byPsgc.get(hit.mun);
-      if (app.state.sel !== m) app.selectMun(m);
+      if (app.state.sel !== m || app.state.selBgy) app.selectMun(m);
     } else if (app.state.sel) app.selectMun(null);
   },
-});
+};
+if (base && !mapFailed) app.map = base.attach(model, handlers);
+else {
+  // no WebGL: the same map, drawn flat in SVG (see flatmap.js); anything it lacks is a no-op
+  const { createFlatMap } = await import("./flatmap.js");
+  const flat = createFlatMap(document.getElementById("map"), model, handlers);
+  app.map = new Proxy(flat, { get: (t, k) => (k in t ? t[k] : () => {}) });
+  document.body.classList.add("no-map");
+  document.getElementById("nomap").hidden = false;
+}
 app.ui = createUI(model, app);
+if (/[?&]debug/.test(location.search)) window.__app = app;
 app.story = createStory(model, app);
+app.setFlat(app.state.flat);
 
 // ------------------------------------------------------------------ URL state: #/labo?m=area&b=501606012
-function writeHash() {
-  const s = app.state;
+// Opening a place adds a history entry (Back returns to where you were); changing the measure does not.
+function hashFor(s) {
   const q = new URLSearchParams();
   if (s.metric !== "farmers") q.set("m", s.metric);
   if (s.selBgy?.psgc) q.set("b", s.selBgy.psgc);
-  const h = `#/${s.sel ? s.sel.id : ""}${q.toString() ? "?" + q : ""}`;
-  if (location.hash !== h) history.replaceState(null, "", h === "#/" ? location.pathname + location.search : h);
+  return `#/${s.sel ? s.sel.id : ""}${q.toString() ? "?" + q : ""}`;
+}
+function writeHash({ push = false } = {}) {
+  const h = hashFor(app.state);
+  const url = h === "#/" ? location.pathname + location.search : h;
+  if ((location.hash || "#/") === h) return;
+  if (push) history.pushState(null, "", url); else history.replaceState(null, "", url);
 }
 function readHash() {
   const [path, qs] = location.hash.replace(/^#\/?/, "").split("?");
   const q = new URLSearchParams(qs ?? "");
-  return { mun: model.byId.get(path) ?? null, metric: q.get("m"), bgy: q.get("b") ? model.bgyByPsgc.get(+q.get("b")) : null };
+  const bgy = q.get("b") ? model.bgyByPsgc.get(+q.get("b")) ?? null : null;
+  return { mun: bgy?.mun ?? model.byId.get(decodeURIComponent(path ?? "")) ?? null, metric: METRIC[q.get("m")] ? q.get("m") : null, bgy };
+}
+function applyHash() {
+  const h = readHash();
+  if ((h.metric ?? "farmers") !== app.state.metric) app.setMetric(h.metric ?? "farmers", { silent: true });
+  if (h.bgy) { if (h.bgy !== app.state.selBgy) app.selectBgy(h.bgy, { silent: true }); }
+  else if (h.mun !== app.state.sel || app.state.selBgy) {
+    if (app.state.selBgy && h.mun === app.state.sel) { app.state.selBgy = null; app.map.selectBgy(null); app.ui.renderPanel(); app.map.flyToMun(h.mun); }
+    else app.selectMun(h.mun, { silent: true });
+  }
+  // an address that names nothing in the sheet is rewritten to what is actually shown
+  if (location.hash && location.hash !== "#/" && hashFor(app.state) !== location.hash) history.replaceState(null, "", hashFor(app.state) === "#/" ? location.pathname : hashFor(app.state));
 }
 
 // ------------------------------------------------------------------ boot
+const initial = readHash();
+if (initial.metric) app.state.metric = initial.metric;
 app.ui.setMetric(app.state.metric);
 app.ui.renderPanel();
-const initial = readHash();
-if (initial.metric && METRIC[initial.metric]) { app.state.metric = initial.metric; app.ui.setMetric(initial.metric); }
 app.map.setMetric(app.state.metric);
 const play = await app.map.reveal();
 parts.map = 1;
-await until(() => shown >= 1 && parts.fonts === 1);
+await until(() => shown >= 1 && (parts.fonts === 1 || quick));
 removeEventListener("resize", onLoadResize);
-if (!reduceMotion) await sleep(350);
+if (!quick) await sleep(300);
 
-// hand-off: the loader's sun lands in the masthead and becomes the mark
+// hand-off: the loader's sun lands in the masthead and becomes the mark; the wordmark is
+// revealed only once it has landed, so the sun never crosses the type
 const sun = document.getElementById("intro-sun");
 const markSun = document.getElementById("mark-sun");
 const from = sun.getBoundingClientRect(), to = markSun.getBoundingClientRect();
 markSun.style.visibility = "hidden";
-sun.style.transition = reduceMotion ? "none" : "transform 1.25s cubic-bezier(0.65, 0, 0.35, 1)";
+sun.style.transition = quick ? "transform 0.6s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.6s" : "transform 1.15s cubic-bezier(0.65, 0, 0.35, 1)";
 sun.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`;
 document.body.classList.add("is-ready");
 intro.classList.add("is-leaving");
-const landed = sleep(reduceMotion ? 0 : 1300).then(() => { markSun.style.visibility = ""; sun.style.visibility = "hidden"; });
-setTimeout(() => app.ui.countUp(), reduceMotion ? 0 : 500);
-await play();
+const landed = sleep(reduceMotion ? 0 : quick ? 620 : 1180).then(() => {
+  markSun.style.visibility = "";
+  sun.style.visibility = "hidden";
+  document.body.classList.add("is-landed");
+});
+await play({ quick });
 await landed;
 intro.classList.add("is-done");
-if (initial.bgy) app.selectBgy(initial.bgy);
-else if (initial.mun) app.selectMun(initial.mun);
-window.addEventListener("hashchange", () => {
-  const h = readHash();
-  if (h.metric && h.metric !== app.state.metric) app.setMetric(h.metric, { silent: true });
-  if (h.bgy) app.selectBgy(h.bgy);
-  else if (h.mun !== app.state.sel) app.selectMun(h.mun, { silent: true });
-});
+sessionStorage.setItem("tagtuyot:intro", "seen");
+if (initial.bgy) app.selectBgy(initial.bgy, { silent: true });
+else if (initial.mun) app.selectMun(initial.mun, { silent: true });
+applyHash();
+addEventListener("popstate", applyHash);
+addEventListener("hashchange", applyHash);
 
 // ------------------------------------------------------------------ controls
-const btn2d = document.getElementById("btn-2d");
-btn2d.addEventListener("click", () => {
-  const flat = !app.map.state.flat;
-  app.map.setFlat(flat);
-  btn2d.textContent = flat ? "2D" : "3D";
-});
+document.getElementById("btn-flat").addEventListener("click", () => app.setFlat(true));
+document.getElementById("btn-3d").addEventListener("click", () => app.setFlat(false));
 const toggle = (id, fn) => {
   const b = document.getElementById(id);
   b.addEventListener("click", () => {
-    const on = !b.classList.contains("is-on");
-    b.classList.toggle("is-on", on);
+    const on = b.getAttribute("aria-pressed") !== "true";
     b.setAttribute("aria-pressed", String(on));
     fn(on);
   });
@@ -221,39 +318,52 @@ const toggle = (id, fn) => {
 toggle("btn-terrain", (on) => app.map.setRelief(on));
 toggle("btn-sat", (on) => app.map.setSat(on));
 document.getElementById("btn-reset").addEventListener("click", () => (app.state.sel ? app.selectMun(null) : app.map.flyOverview()));
-document.querySelector(".mark").addEventListener("click", (e) => { e.preventDefault(); if (app.story.active) app.story.stop(); else if (app.state.sel) app.selectMun(null); else app.map.flyOverview(); });
+document.querySelector(".mark").addEventListener("click", (e) => {
+  e.preventDefault();
+  if (app.story.active) app.story.stop();
+  else if (app.state.sel) app.selectMun(null);
+  else app.map.flyOverview();
+});
 
 // ------------------------------------------------------------------ keyboard
 addEventListener("keydown", (e) => {
-  if (e.target.closest("input, textarea")) return;
-  if (e.metaKey || e.ctrlKey) {
-    if (e.key.toLowerCase() === "k") { e.preventDefault(); app.ui.openPalette(); }
+  if (!intro.classList.contains("is-done")) {
+    if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); skipIntro(); }
+    return;
+  }
+  // open dialogs own the keyboard (they handle Tab and Escape themselves)
+  if (app.ui.paletteOpen || app.ui.tableOpen) return;
+  if (e.target.closest("input, textarea, select")) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); app.ui.openPalette(); }
     return;
   }
   if (e.key === "/") { e.preventDefault(); app.ui.openPalette(); return; }
   if (e.key === "Escape") {
-    if (app.ui.paletteOpen) return app.ui.closePalette();
-    if (app.ui.tableOpen) return app.ui.closeTable();
     if (app.story.active) return app.story.stop();
-    if (app.state.selBgy) { app.map.selectBgy(null); app.state.selBgy = null; app.ui.renderPanel(); writeHash(); return app.map.flyToMun(app.state.sel); }
+    if (app.state.selBgy) return app.clearBgy();
     if (app.state.sel) return app.selectMun(null);
     return app.map.flyOverview();
   }
   if (app.story.active) {
     if (e.key === "ArrowRight") app.story.next();
     if (e.key === "ArrowLeft") app.story.prev();
-    if (e.key === " ") { e.preventDefault(); app.story.togglePause(); }
+    if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); app.story.togglePause(); }
     return;
   }
+  const onControl = e.target.closest("button, a, .maplibregl-canvas");
   const mt = METRICS.find((m) => m.key === e.key);
   if (mt) return app.setMetric(mt.id);
-  if (e.key.toLowerCase() === "p") app.story.start();
-  if (e.key.toLowerCase() === "t") app.ui.openTable();
-  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+  if (e.key.toLowerCase() === "p") return app.story.start();
+  if (e.key.toLowerCase() === "t") return app.ui.openTable();
+  if (!onControl && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
     const list = model.muns;
     const i = app.state.sel ? list.indexOf(app.state.sel) : -1;
     const n = (i + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
     app.selectMun(list[n]);
   }
 });
-addEventListener("resize", () => app.map.resize());
+
+// keep the subject framed when the window changes size (rotation, split screen, devtools)
+let rz;
+addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => app.map.resize(), 140); });
