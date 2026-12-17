@@ -27,7 +27,7 @@ export function buildChapters(model) {
     },
     {
       title: `${critical.length} municipalities report critical water sources`,
-      text: `${names(critical)} report <b>critical</b> water sources; ${names(below)} are <b>below normal</b>. Pulsing rings mark the critical LGUs.`,
+      text: `${names(critical)} report <b>critical</b> water sources; ${names(below)} are <b>below normal</b>. Rings pulse over the critical LGUs.`,
       metric: "water", sel: null, cam: { bearing: -30, pitch: 55 },
     },
     {
@@ -71,7 +71,8 @@ export function createStory(model, app) {
   function show(n) {
     i = (n + chapters.length) % chapters.length;
     const c = chapters[i];
-    $("#story-step").textContent = `CHAPTER ${i + 1} / ${chapters.length}`;
+    $("#story-step").textContent = `Briefing · chapter ${i + 1} of ${chapters.length}`;
+    $("#story-num").textContent = String(i + 1).padStart(2, "0");
     $("#story-title").innerHTML = c.title;
     $("#story-text").innerHTML = c.text;
     el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
@@ -101,7 +102,7 @@ export function createStory(model, app) {
     el.hidden = false;
     document.body.classList.add("is-story");
     paused = false;
-    $("#story-pause").textContent = "❚❚";
+    $("#story-pause").textContent = "Pause";
     show(0);
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
@@ -115,7 +116,7 @@ export function createStory(model, app) {
   function togglePause() {
     if (paused) { t0 = performance.now(); paused = false; }
     else { elapsed += performance.now() - t0; paused = true; }
-    $("#story-pause").textContent = paused ? "▶" : "❚❚";
+    $("#story-pause").textContent = paused ? "Resume" : "Pause";
   }
   $("#story-next").addEventListener("click", () => (i === chapters.length - 1 ? stop() : show(i + 1)));
   $("#story-prev").addEventListener("click", () => show(i - 1));

@@ -1,13 +1,102 @@
-import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/fraunces/full.css";
+import "@fontsource-variable/fraunces/full-italic.css";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import { loadAll, METRIC, METRICS } from "./data.js";
 import { createMap } from "./map.js";
 import { createUI } from "./ui.js";
 import { createStory } from "./story.js";
 
-const model = await loadAll();
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ------------------------------------------------------------------ loader
+// Progress is real: bytes of every file against the build manifest (85%), the type (5%) and the
+// map's first complete frame (10%). The coastline is drawn in step with it, exactly where the map
+// will place it, so when the sheet lifts the line simply stays.
+const intro = document.getElementById("intro");
+const pctEl = document.getElementById("intro-pct");
+const stepEl = document.getElementById("intro-step");
+const svg = document.getElementById("intro-trace");
+const parts = { data: 0, fonts: 0, map: 0 };
+const target = () => parts.data * 0.85 + parts.fonts * 0.05 + parts.map * 0.1;
+const STEPS = [
+  [0, "Opening the situation report"],
+  [0.12, "Tracing the coastline"],
+  [0.4, "Reading 12 municipalities"],
+  [0.62, "Reading 280 barangay rows"],
+  [0.86, "Setting the type"],
+  [0.93, "Raising the model"],
+];
+let shown = 0, traced = [], head = null, failed = false;
+function drawProgress() {
+  const t = target();
+  shown = reduceMotion ? t : Math.min(t, shown + Math.max(0.002, (t - shown) * 0.09));
+  if (!failed) {
+    pctEl.textContent = String(Math.floor(shown * 100));
+    stepEl.textContent = STEPS.filter(([at]) => shown >= at).pop()[1];
+  }
+  for (const p of traced) p.el.style.strokeDashoffset = String(p.len * (1 - shown));
+  if (head && traced[0]) {
+    const pt = traced[0].el.getPointAtLength(traced[0].len * shown);
+    head.setAttribute("cx", pt.x);
+    head.setAttribute("cy", pt.y);
+    head.setAttribute("r", shown >= 1 ? 0 : 3.5);
+  }
+  if (shown < 1) requestAnimationFrame(drawProgress);
+}
+requestAnimationFrame(drawProgress);
+const until = (fn) => new Promise((r) => { const k = () => (fn() ? r() : requestAnimationFrame(k)); k(); });
+
+Promise.race([
+  Promise.all([
+    document.fonts.load('560 100px "Fraunces Variable"'),
+    document.fonts.load('italic 400 100px "Fraunces Variable"'),
+    document.fonts.load('700 80px "Archivo Variable"'),
+    document.fonts.load('11px "IBM Plex Mono"'),
+  ]),
+  sleep(2500),
+]).then(() => { parts.fonts = 1; intro.classList.add("has-fonts"); });
+
+let base = null;
+function traceOutline() {
+  if (!base) return;
+  base.map.jumpTo(base.startCam());
+  svg.innerHTML = "";
+  traced = base.outlinePaths().map((d) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    el.setAttribute("d", d);
+    svg.appendChild(el);
+    const len = el.getTotalLength();
+    el.style.strokeDasharray = String(len);
+    el.style.strokeDashoffset = String(len * (1 - shown));
+    return { el, len };
+  }).sort((a, b) => b.len - a.len);
+  head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  head.setAttribute("class", "head");
+  svg.appendChild(head);
+}
+const onLoadResize = () => traceOutline();
+addEventListener("resize", onLoadResize);
+
+let model;
+try {
+  model = await loadAll({
+    onProgress: (f) => (parts.data = f),
+    onFile: (key, json) => {
+      if (key !== "provinceLines") return;
+      base = createMap(document.getElementById("map"), { provinceLines: json });
+      base.loaded.then(traceOutline);
+    },
+  });
+  await base.loaded;
+} catch (err) {
+  failed = true;
+  stepEl.textContent = "The report could not be loaded. Check the connection and reload the page.";
+  throw err;
+}
 
 // The app object is the single place state changes go through.
 const app = {
@@ -47,7 +136,7 @@ const app = {
   },
 };
 
-app.map = createMap(document.getElementById("map"), model, {
+app.map = base.attach(model, {
   hover: (hit, ev) => app.ui.showTip(hit, ev),
   click: (hit) => {
     if (hit.bgy) {
@@ -81,13 +170,29 @@ function readHash() {
 // ------------------------------------------------------------------ boot
 app.ui.setMetric(app.state.metric);
 app.ui.renderPanel();
-await app.map.ready;
-app.map.setMetric(app.state.metric);
-document.getElementById("intro").classList.add("is-done");
 const initial = readHash();
-if (initial.metric) app.setMetric(initial.metric, { silent: true });
-setTimeout(() => app.ui.countUp(), 900);
-await app.map.intro();
+if (initial.metric && METRIC[initial.metric]) { app.state.metric = initial.metric; app.ui.setMetric(initial.metric); }
+app.map.setMetric(app.state.metric);
+const play = await app.map.reveal();
+parts.map = 1;
+await until(() => shown >= 1 && parts.fonts === 1);
+removeEventListener("resize", onLoadResize);
+if (!reduceMotion) await sleep(350);
+
+// hand-off: the loader's sun lands in the masthead and becomes the mark
+const sun = document.getElementById("intro-sun");
+const markSun = document.getElementById("mark-sun");
+const from = sun.getBoundingClientRect(), to = markSun.getBoundingClientRect();
+markSun.style.visibility = "hidden";
+sun.style.transition = reduceMotion ? "none" : "transform 1.25s cubic-bezier(0.65, 0, 0.35, 1)";
+sun.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`;
+document.body.classList.add("is-ready");
+intro.classList.add("is-leaving");
+const landed = sleep(reduceMotion ? 0 : 1300).then(() => { markSun.style.visibility = ""; sun.style.visibility = "hidden"; });
+setTimeout(() => app.ui.countUp(), reduceMotion ? 0 : 500);
+await play();
+await landed;
+intro.classList.add("is-done");
 if (initial.bgy) app.selectBgy(initial.bgy);
 else if (initial.mun) app.selectMun(initial.mun);
 window.addEventListener("hashchange", () => {
@@ -104,12 +209,19 @@ btn2d.addEventListener("click", () => {
   app.map.setFlat(flat);
   btn2d.textContent = flat ? "2D" : "3D";
 });
-const btnTerrain = document.getElementById("btn-terrain");
-btnTerrain.classList.add("is-on");
-btnTerrain.addEventListener("click", () => btnTerrain.classList.toggle("is-on", app.map.toggleLayer("hillshade")));
-const btnSat = document.getElementById("btn-sat");
-btnSat.addEventListener("click", () => btnSat.classList.toggle("is-on", app.map.toggleLayer("sat")));
+const toggle = (id, fn) => {
+  const b = document.getElementById(id);
+  b.addEventListener("click", () => {
+    const on = !b.classList.contains("is-on");
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-pressed", String(on));
+    fn(on);
+  });
+};
+toggle("btn-terrain", (on) => app.map.setRelief(on));
+toggle("btn-sat", (on) => app.map.setSat(on));
 document.getElementById("btn-reset").addEventListener("click", () => (app.state.sel ? app.selectMun(null) : app.map.flyOverview()));
+document.querySelector(".mark").addEventListener("click", (e) => { e.preventDefault(); if (app.story.active) app.story.stop(); else if (app.state.sel) app.selectMun(null); else app.map.flyOverview(); });
 
 // ------------------------------------------------------------------ keyboard
 addEventListener("keydown", (e) => {

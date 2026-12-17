@@ -2,11 +2,65 @@
 const base = import.meta.env.BASE_URL;
 export const url = (p) => `${base}data/${p}`;
 
-export async function loadAll() {
-  const names = ["elnino.json", "municipalities.geojson", "barangays.geojson", "municipality-points.geojson", "province.geojson", "context.geojson", "world.geojson"];
-  const [data, mun, bgy, munPts, province, context, world] = await Promise.all(names.map((n) => fetch(url(n)).then((r) => r.json())));
-  return enrich({ data, mun, bgy, munPts, province, context, world });
+const FILES = {
+  data: "elnino.json",
+  mun: "municipalities.geojson",
+  munSolids: "mun-solids.geojson",
+  bgy: "barangays.geojson",
+  munPts: "municipality-points.geojson",
+  province: "province.geojson",
+  provinceLines: "province-lines.geojson",
+  context: "context.geojson",
+  world: "world.geojson",
+  borders: "borders.geojson",
+  coast: "coast.geojson",
+  graticule: "graticule.geojson",
+};
+
+// Streams every file and reports real progress (decoded bytes against the build manifest).
+// onFile(key, json) fires as each file lands, so the loader can draw the coastline early.
+export async function loadAll({ onProgress = () => {}, onFile = () => {} } = {}) {
+  const sizes = await fetch(url("manifest.json")).then((r) => r.json()).catch(() => ({}));
+  const total = Object.values(FILES).reduce((s, f) => s + (sizes[f] ?? 50000), 0);
+  const got = {};
+  const report = () => onProgress(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / total));
+  const order = ["provinceLines", ...Object.keys(FILES).filter((k) => k !== "provinceLines")];
+  const out = {};
+  await Promise.all(
+    order.map(async (key) => {
+      const name = FILES[key];
+      const res = await fetch(url(name));
+      if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+      let text;
+      if (res.body?.getReader) {
+        const reader = res.body.getReader();
+        const chunks = [];
+        let n = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          n += value.length;
+          got[key] = Math.min(n, sizes[name] ?? n);
+          report();
+        }
+        text = new TextDecoder().decode(concat(chunks, n));
+      } else text = await res.text();
+      got[key] = sizes[name] ?? text.length;
+      report();
+      out[key] = JSON.parse(text);
+      onFile(key, out[key]);
+    })
+  );
+  return enrich(out);
 }
+function concat(chunks, n) {
+  const a = new Uint8Array(n);
+  let o = 0;
+  for (const c of chunks) { a.set(c, o); o += c.length; }
+  return a;
+}
+export const dataUrl = url;
 
 // ------------------------------------------------------------------ formatting
 const nf0 = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 0 });
@@ -35,10 +89,10 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 
 // ------------------------------------------------------------------ water status
 export const WATER = {
-  critical: { rank: 3, label: "Critical", color: "#ff4d4f", cls: "critical" },
-  below: { rank: 2, label: "Below normal", color: "#fbb315", cls: "below" },
-  normal: { rank: 1, label: "Normal", color: "#1fbf5b", cls: "normal" },
-  none: { rank: 0, label: "Not reported", color: "#3a4150", cls: "none" },
+  critical: { rank: 3, label: "Critical", color: "#b3221a", cls: "critical" },
+  below: { rank: 2, label: "Below normal", color: "#d8941c", cls: "below" },
+  normal: { rank: 1, label: "Normal", color: "#3f7a5a", cls: "normal" },
+  none: { rank: 0, label: "Not reported", color: "#cfc6b6", cls: "none" },
 };
 export function waterKey(s) {
   if (!s) return "none";
@@ -58,8 +112,8 @@ export const waterPill = (key, text) =>
   `<span class="status status--${WATER[key].cls}"><svg viewBox="0 0 24 24">${ICON_PATHS[key]}</svg>${esc(text || WATER[key].label)}</span>`;
 
 // ------------------------------------------------------------------ metrics
-// Sequential ramp: one hue (ember), dark -> bright on the dark surface.
-export const RAMP = ["#3a1a0c", "#6b2a0e", "#a63c0f", "#e25a12", "#ff8a2b", "#ffb366", "#ffe0b8"];
+// Sequential ramp on paper: straw -> burnt sienna -> oxblood. More = darker, one hue family.
+export const RAMP = ["#f1e0bd", "#e9c486", "#df9f58", "#cf7334", "#b54b21", "#882a16", "#521a0e"];
 
 const I = {
   farmers: '<path d="M12 21c-4-3-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-3 8-7 11z"/><path d="M12 7v7M9 10l3-3 3 3"/>',
