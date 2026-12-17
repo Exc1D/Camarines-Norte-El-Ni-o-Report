@@ -1,5 +1,7 @@
 # Tagtuyot · El Niño 2026 in Camarines Norte
 
+**Live: [tagtuyot.vercel.app](https://tagtuyot.vercel.app/)**
+
 An interactive 3D map of El Niño impacts in Camarines Norte, built from the OCD Region V workbook
 *General Situation in regard with El Niño Impacts* (Camarines Norte sheet, as of November 16, 2026).
 
@@ -135,9 +137,14 @@ If the sheet's layout changes (rows move), update the per-municipality specs in
 
 ## Deploy
 
-`.github/workflows/deploy.yml` builds the site and publishes it to GitHub Pages on every push to
-`main`. Enable it under **Settings → Pages → Source: GitHub Actions**. The build uses relative
-paths, so it also works from any static host or sub-folder.
+Vercel builds and serves the site (`vercel.json`): every push to `main` goes to production at
+[tagtuyot.vercel.app](https://tagtuyot.vercel.app/), and every other branch gets a preview URL.
+Hashed assets are cached for a year; the data files are revalidated on every visit, so a data
+update shows at once.
+
+The old GitHub Pages address now only redirects (`redirect/`, `.github/workflows/deploy.yml`),
+carrying the place and measure of any link already shared. The build uses relative paths, so
+`dist/` also works from any other static host or sub-folder.
 
 ## Credits
 

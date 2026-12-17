@@ -1,8 +1,12 @@
-name: Deploy to GitHub Pages
+name: Redirect GitHub Pages to Vercel
 
+# The atlas is built and served by Vercel (https://tagtuyot.vercel.app), which deploys every push
+# to main. GitHub Pages now only forwards the old address, keeping the place and measure in any
+# link already shared (#/labo?m=area). 404.html does the same for any deeper path.
 on:
   push:
     branches: [main]
+    paths: [redirect/**, .github/workflows/deploy.yml]
   workflow_dispatch:
 
 permissions:
@@ -19,15 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: redirect
 
   deploy:
     needs: build
