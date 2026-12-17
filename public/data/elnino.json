@@ -1,0 +1,5697 @@
+{
+ "meta": {
+  "province": "Camarines Norte",
+  "region": "Bicol Region (Region V)",
+  "asOf": "2026-11-16",
+  "generalSituation": "Experience Low to No Water Supply",
+  "provincialDeclaration": {
+   "value": "SP Resolution No. 803-2026 declares the entire province of Camarines Norte under a State of Calamity due to the water crisis and impacts of El Niño (RA 10121), on the recommendation of PDRRMC Resolution No. 9, s. 2026.",
+   "src": "O8"
+  },
+  "source": {
+   "title": "General Situation in regard with El Niño Impacts (Camarines Norte sheet)",
+   "publisher": "Office of Civil Defense – Region V",
+   "file": "General Situation in regard with El Nino Impacts.xlsx"
+  },
+  "themes": [
+   {
+    "id": "water",
+    "label": "Water supply"
+   },
+   {
+    "id": "agri",
+    "label": "Agriculture"
+   },
+   {
+    "id": "fish",
+    "label": "Fisheries"
+   },
+   {
+    "id": "health",
+    "label": "Health & hygiene"
+   },
+   {
+    "id": "livelihood",
+    "label": "Livelihood & cash aid"
+   },
+   {
+    "id": "logistics",
+    "label": "Fuel & logistics"
+   },
+   {
+    "id": "other",
+    "label": "Other"
+   }
+  ],
+  "consistencyNotes": [
+   {
+    "municipality": "Capalonga",
+    "field": "farmers",
+    "reported": 5252.0,
+    "barangaySum": 5165.0
+   }
+  ]
+ },
+ "municipalities": [
+  {
+   "id": "basud",
+   "name": "Basud",
+   "psgc": 501601000,
+   "declaration": {
+    "value": "Resolution No. 803-2026",
+    "src": "B8"
+   },
+   "families": {
+    "value": 0.0,
+    "src": "D8"
+   },
+   "individuals": {
+    "value": 0.0,
+    "src": "E8"
+   },
+   "farmers": {
+    "value": 1866.0,
+    "src": "F8"
+   },
+   "value": {
+    "value": 16185614.18,
+    "src": "K8"
+   },
+   "crops": [
+    {
+     "crop": "Rice",
+     "area": "355.16 ha",
+     "areaHa": 355.16,
+     "volume": "1.481 MT",
+     "value": 6083108.0,
+     "src": "I9:K9"
+    },
+    {
+     "crop": "High-value crops",
+     "area": "145.92 ha",
+     "areaHa": 145.92,
+     "volume": "754.3 MT",
+     "value": 7195822.18,
+     "src": "I17:K17"
+    },
+    {
+     "crop": "Corn",
+     "area": "30.72 ha",
+     "areaHa": 30.72,
+     "volume": "23.58 MT",
+     "value": 2056684.0,
+     "src": "I24:K24"
+    },
+    {
+     "crop": "Fisheries",
+     "area": "14.0115 PB",
+     "areaHa": null,
+     "volume": "5 MT",
+     "value": 850000.0,
+     "src": "I31:K31"
+    }
+   ],
+   "area": {
+    "value": 531.8000000000001,
+    "src": "I9:I30",
+    "note": "Rice + high-value crops + corn"
+   },
+   "health": {
+    "items": [
+     {
+      "illness": "Dengue fever",
+      "cases": 116.0,
+      "src": "M9"
+     },
+     {
+      "illness": "Amoebiasis",
+      "cases": 5.0,
+      "src": "M10"
+     },
+     {
+      "illness": "Giardiasis",
+      "cases": 1.0,
+      "src": "M11"
+     },
+     {
+      "illness": "Infectious gastroenteritis & colitis",
+      "cases": 47.0,
+      "src": "M13"
+     }
+    ],
+    "period": "July–September 2026",
+    "total": {
+     "value": 169.0,
+     "src": "M8"
+    }
+   },
+   "water": {
+    "value": "Below Normal",
+    "src": "N8"
+   },
+   "actions": [
+    {
+     "value": "The MDRRMC endorse MDRRMC Resolution No. 04-2026, entitled: \"A Resolution Reccommending to the Sangguniang Bayan of Basud the Adoption of Sangguniang Panlalawigan Resolution No. 803-2026, Entitled 'A Resolution Declaring the Entire Provincee of Camarines Norte Under a State of Calamity Due to the Adverse Effects of the Water Crisis and Impacts of the El Niño Phenomenon, Pursuant to Republic Act No. 10121 and the Recommendation Embodied in PDRRMC Resolution No. 9, s. 2026, 'and the Consideration of Appropriate Local Action for the Municipality of Basud, Camarines Norte.\"",
+     "src": "O8"
+    }
+   ],
+   "barangays": [
+    {
+     "sheetName": "Angas",
+     "row": 9,
+     "farmers": {
+      "value": 40.0,
+      "src": "F9"
+     },
+     "name": "Angas",
+     "psgc": 501601001
+    },
+    {
+     "sheetName": "Bactas",
+     "row": 10,
+     "farmers": {
+      "value": 176.0,
+      "src": "F10"
+     },
+     "name": "Bactas",
+     "psgc": 501601002
+    },
+    {
+     "sheetName": "Binatagan",
+     "row": 11,
+     "farmers": {
+      "value": 149.0,
+      "src": "F11"
+     },
+     "name": "Binatagan",
+     "psgc": 501601003
+    },
+    {
+     "sheetName": "Caayunan",
+     "row": 12,
+     "farmers": {
+      "value": 35.0,
+      "src": "F12"
+     },
+     "name": "Caayunan",
+     "psgc": 501601004
+    },
+    {
+     "sheetName": "Guinatungan",
+     "row": 13,
+     "farmers": {
+      "value": 48.0,
+      "src": "F13"
+     },
+     "name": "Guinatungan",
+     "psgc": 501601005
+    },
+    {
+     "sheetName": "Hinampacan",
+     "row": 15,
+     "farmers": {
+      "value": 61.0,
+      "src": "F15"
+     },
+     "name": "Hinampacan",
+     "psgc": 501601006
+    },
+    {
+     "sheetName": "Langa",
+     "row": 16,
+     "farmers": {
+      "value": 18.0,
+      "src": "F16"
+     },
+     "name": "Langa",
+     "psgc": 501601007
+    },
+    {
+     "sheetName": "Laniton",
+     "row": 17,
+     "farmers": {
+      "value": 20.0,
+      "src": "F17"
+     },
+     "name": "Laniton",
+     "psgc": 501601008
+    },
+    {
+     "sheetName": "Lidong",
+     "row": 18,
+     "farmers": {
+      "value": 30.0,
+      "src": "F18"
+     },
+     "name": "Lidong",
+     "psgc": 501601009
+    },
+    {
+     "sheetName": "Mampili",
+     "row": 19,
+     "farmers": {
+      "value": 41.0,
+      "src": "F19"
+     },
+     "name": "Mampili",
+     "psgc": 501601010
+    },
+    {
+     "sheetName": "Mandazo",
+     "row": 20,
+     "farmers": {
+      "value": 18.0,
+      "src": "F20"
+     },
+     "name": "Mandazo",
+     "psgc": 501601011
+    },
+    {
+     "sheetName": "Mangcamagong",
+     "row": 21,
+     "farmers": {
+      "value": 132.0,
+      "src": "F21"
+     },
+     "name": "Mangcamagong",
+     "psgc": 501601012
+    },
+    {
+     "sheetName": "Manmuntay",
+     "row": 22,
+     "farmers": {
+      "value": 52.0,
+      "src": "F22"
+     },
+     "name": "Manmuntay",
+     "psgc": 501601014
+    },
+    {
+     "sheetName": "Mantugawe",
+     "row": 23,
+     "farmers": {
+      "value": 6.0,
+      "src": "F23"
+     },
+     "name": "Mantugawe",
+     "psgc": 501601015
+    },
+    {
+     "sheetName": "Matnog",
+     "row": 24,
+     "farmers": {
+      "value": 78.0,
+      "src": "F24"
+     },
+     "name": "Matnog",
+     "psgc": 501601016
+    },
+    {
+     "sheetName": "Mocong",
+     "row": 25,
+     "farmers": {
+      "value": 34.0,
+      "src": "F25"
+     },
+     "name": "Mocong",
+     "psgc": 501601017
+    },
+    {
+     "sheetName": "Oliva",
+     "row": 26,
+     "farmers": {
+      "value": 70.0,
+      "src": "F26"
+     },
+     "name": "Oliva",
+     "psgc": 501601018
+    },
+    {
+     "sheetName": "Pagsangahan",
+     "row": 27,
+     "farmers": {
+      "value": 21.0,
+      "src": "F27"
+     },
+     "name": "Pagsangahan",
+     "psgc": 501601019
+    },
+    {
+     "sheetName": "Pinagwarasan",
+     "row": 28,
+     "farmers": {
+      "value": 70.0,
+      "src": "F28"
+     },
+     "name": "Pinagwarasan",
+     "psgc": 501601020
+    },
+    {
+     "sheetName": "Plaridel",
+     "row": 29,
+     "farmers": {
+      "value": 60.0,
+      "src": "F29"
+     },
+     "name": "Plaridel",
+     "psgc": 501601021
+    },
+    {
+     "sheetName": "Poblacion 1",
+     "row": 30,
+     "farmers": {
+      "value": 56.0,
+      "src": "F30"
+     },
+     "name": "Poblacion 1",
+     "psgc": 501601022
+    },
+    {
+     "sheetName": "Poblacion 2",
+     "row": 31,
+     "farmers": {
+      "value": 65.0,
+      "src": "F31"
+     },
+     "name": "Poblacion 2",
+     "psgc": 501601034
+    },
+    {
+     "sheetName": "San Felipe",
+     "row": 32,
+     "farmers": {
+      "value": 107.0,
+      "src": "F32"
+     },
+     "name": "San Felipe",
+     "psgc": 501601025
+    },
+    {
+     "sheetName": "San Jose",
+     "row": 33,
+     "farmers": {
+      "value": 76.0,
+      "src": "F33"
+     },
+     "name": "San Jose",
+     "psgc": 501601027
+    },
+    {
+     "sheetName": "San Pascual",
+     "row": 34,
+     "farmers": {
+      "value": 13.0,
+      "src": "F34"
+     },
+     "name": "San Pascual",
+     "psgc": 501601028
+    },
+    {
+     "sheetName": "Taba-Taba",
+     "row": 35,
+     "farmers": {
+      "value": 38.0,
+      "src": "F35"
+     },
+     "name": "Taba-taba",
+     "psgc": 501601030
+    },
+    {
+     "sheetName": "Tacad",
+     "row": 36,
+     "farmers": {
+      "value": 127.0,
+      "src": "F36"
+     },
+     "name": "Tacad",
+     "psgc": 501601031
+    },
+    {
+     "sheetName": "Taisan",
+     "row": 37,
+     "farmers": {
+      "value": 92.0,
+      "src": "F37"
+     },
+     "name": "Taisan",
+     "psgc": 501601032
+    },
+    {
+     "sheetName": "Tuaca",
+     "row": 38,
+     "farmers": {
+      "value": 133.0,
+      "src": "F38"
+     },
+     "name": "Tuaca",
+     "psgc": 501601033
+    }
+   ],
+   "metrics": {
+    "farmers": 1866.0,
+    "individuals": 0.0,
+    "families": 0.0,
+    "cases": 169.0,
+    "value": 16185614.18,
+    "area": 531.8000000000001,
+    "needs": 0,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "capalonga",
+   "name": "Capalonga",
+   "psgc": 501602000,
+   "families": {
+    "value": 5165.0,
+    "src": "D39"
+   },
+   "individuals": {
+    "value": 15940.0,
+    "src": "E39"
+   },
+   "farmers": {
+    "value": 5252.0,
+    "src": "F39"
+   },
+   "areaNote": {
+    "value": "The affected area in hectares cannot be accurately classified as either totally or partially damaged, as the situation involves two conditions. Some farmers, particularly those in rainfed areas, were unable to plant due to lack of water supply. Meanwhile, other farmers were able to plant but experienced crop damage and production losses due to inadequate water availability during the growing period.\nThus, the affected area includes both unplanted areas due to lack of water and planted areas that sustained damage due to insufficient water supply.",
+    "src": "G40"
+   },
+   "needs": [
+    {
+     "item": "Cloud Seeding",
+     "amount": 6000000.0,
+     "section": "Agriculture",
+     "src": "V40",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "10 units of solar-powered water pump system to cover 1,000Ha of agricultural land",
+     "amount": 15000000.0,
+     "section": "Agriculture",
+     "src": "V40",
+     "themes": [
+      "water",
+      "agri"
+     ]
+    },
+    {
+     "item": "Animal vaccines and medicine",
+     "amount": 2000000.0,
+     "section": "Agriculture",
+     "src": "V40",
+     "themes": [
+      "agri",
+      "health"
+     ]
+    },
+    {
+     "item": "Final Asssistance for 6,000 farmers affected by drought (P5,000each)",
+     "amount": 30000000.0,
+     "section": "Agriculture",
+     "src": "V40",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "22 units of small farm reservoirs 1,000L each",
+     "amount": 330000.0,
+     "section": "Agriculture",
+     "src": "V40",
+     "themes": [
+      "water",
+      "agri"
+     ]
+    },
+    {
+     "item": "Provision of 5,000 fuel assistance to 2,500 fisherfolks",
+     "amount": 12500000.0,
+     "section": "Fisheries",
+     "src": "V40",
+     "themes": [
+      "fish",
+      "livelihood",
+      "logistics"
+     ]
+    },
+    {
+     "item": "Medicine and medical supplies",
+     "amount": 2000000.0,
+     "section": "Health",
+     "src": "V40",
+     "themes": [
+      "health"
+     ]
+    },
+    {
+     "item": "bottled water for 9,000 households",
+     "amount": 5000000.0,
+     "section": "Health",
+     "src": "V40",
+     "themes": [
+      "water",
+      "health"
+     ]
+    },
+    {
+     "item": "44 units poso/pimping stations 2 per barangay",
+     "amount": 1500000.0,
+     "section": "Water Infrastructure",
+     "src": "V40",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "rehab of existing deep wells and 5 jetmatic pumps",
+     "amount": 1000000.0,
+     "section": "Water Infrastructure",
+     "src": "V40",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "1 unit water truck",
+     "amount": 2500000.0,
+     "section": "Water Infrastructure",
+     "src": "V40",
+     "themes": [
+      "water",
+      "logistics"
+     ]
+    }
+   ],
+   "barangays": [
+    {
+     "sheetName": "ALAYAO",
+     "row": 40,
+     "families": {
+      "value": 669.0,
+      "src": "D40"
+     },
+     "individuals": {
+      "value": 2020.0,
+      "src": "E40"
+     },
+     "farmers": {
+      "value": 669.0,
+      "src": "F40"
+     },
+     "name": "Alayao",
+     "psgc": 501602001
+    },
+    {
+     "sheetName": "BINAWANGAN",
+     "row": 41,
+     "families": {
+      "value": 304.0,
+      "src": "D41"
+     },
+     "individuals": {
+      "value": 784.0,
+      "src": "E41"
+     },
+     "farmers": {
+      "value": 304.0,
+      "src": "F41"
+     },
+     "name": "Binawangan",
+     "psgc": 501602002
+    },
+    {
+     "sheetName": "CALABACA",
+     "row": 42,
+     "families": {
+      "value": 254.0,
+      "src": "D42"
+     },
+     "individuals": {
+      "value": 840.0,
+      "src": "E42"
+     },
+     "farmers": {
+      "value": 254.0,
+      "src": "F42"
+     },
+     "name": "Calabaca",
+     "psgc": 501602003
+    },
+    {
+     "sheetName": "CAMAGSAAN",
+     "row": 43,
+     "families": {
+      "value": 330.0,
+      "src": "D43"
+     },
+     "individuals": {
+      "value": 660.0,
+      "src": "E43"
+     },
+     "farmers": {
+      "value": 330.0,
+      "src": "F43"
+     },
+     "name": "Camagsaan",
+     "psgc": 501602004
+    },
+    {
+     "sheetName": "CATAGBAGUANGAN",
+     "row": 44,
+     "families": {
+      "value": 195.0,
+      "src": "D44"
+     },
+     "individuals": {
+      "value": 580.0,
+      "src": "E44"
+     },
+     "farmers": {
+      "value": 195.0,
+      "src": "F44"
+     },
+     "name": "Catabaguangan",
+     "psgc": 501602005
+    },
+    {
+     "sheetName": "CATIOAN",
+     "row": 45,
+     "families": {
+      "value": 362.0,
+      "src": "D45"
+     },
+     "individuals": {
+      "value": 900.0,
+      "src": "E45"
+     },
+     "farmers": {
+      "value": 362.0,
+      "src": "F45"
+     },
+     "name": "Catioan",
+     "psgc": 501602006
+    },
+    {
+     "sheetName": "DEL PILAR",
+     "row": 46,
+     "families": {
+      "value": 337.0,
+      "src": "D46"
+     },
+     "individuals": {
+      "value": 940.0,
+      "src": "E46"
+     },
+     "farmers": {
+      "value": 337.0,
+      "src": "F46"
+     },
+     "name": "Del Pilar",
+     "psgc": 501602007
+    },
+    {
+     "sheetName": "ITOK",
+     "row": 47,
+     "families": {
+      "value": 301.0,
+      "src": "D47"
+     },
+     "individuals": {
+      "value": 1204.0,
+      "src": "E47"
+     },
+     "farmers": {
+      "value": 301.0,
+      "src": "F47"
+     },
+     "name": "Itok",
+     "psgc": 501602008
+    },
+    {
+     "sheetName": "LUKBANAN",
+     "row": 48,
+     "families": {
+      "value": 75.0,
+      "src": "D48"
+     },
+     "individuals": {
+      "value": 300.0,
+      "src": "E48"
+     },
+     "farmers": {
+      "value": 75.0,
+      "src": "F48"
+     },
+     "name": "Lucbanan",
+     "psgc": 501602009
+    },
+    {
+     "sheetName": "MABINI",
+     "row": 49,
+     "families": {
+      "value": 108.0,
+      "src": "D49"
+     },
+     "individuals": {
+      "value": 388.0,
+      "src": "E49"
+     },
+     "farmers": {
+      "value": 108.0,
+      "src": "F49"
+     },
+     "name": "Mabini",
+     "psgc": 501602010
+    },
+    {
+     "sheetName": "MACTANG",
+     "row": 50,
+     "families": {
+      "value": 120.0,
+      "src": "D50"
+     },
+     "individuals": {
+      "value": 480.0,
+      "src": "E50"
+     },
+     "farmers": {
+      "value": 120.0,
+      "src": "F50"
+     },
+     "name": "Mactang",
+     "psgc": 501602011
+    },
+    {
+     "sheetName": "MAGSAYSAY",
+     "row": 51,
+     "families": {
+      "value": 189.0,
+      "src": "D51"
+     },
+     "individuals": {
+      "value": 756.0,
+      "src": "E51"
+     },
+     "farmers": {
+      "value": 189.0,
+      "src": "F51"
+     },
+     "name": "Magsaysay",
+     "psgc": 501602015
+    },
+    {
+     "sheetName": "MATAQUE",
+     "row": 52,
+     "families": {
+      "value": 290.0,
+      "src": "D52"
+     },
+     "individuals": {
+      "value": 1020.0,
+      "src": "E52"
+     },
+     "farmers": {
+      "value": 290.0,
+      "src": "F52"
+     },
+     "name": "Mataque",
+     "psgc": 501602012
+    },
+    {
+     "sheetName": "OLD CAMP",
+     "row": 53,
+     "families": {
+      "value": 175.0,
+      "src": "D53"
+     },
+     "individuals": {
+      "value": 700.0,
+      "src": "E53"
+     },
+     "farmers": {
+      "value": 175.0,
+      "src": "F53"
+     },
+     "name": "Old Camp",
+     "psgc": 501602013
+    },
+    {
+     "sheetName": "POBLACION",
+     "row": 54,
+     "families": {
+      "value": 306.0,
+      "src": "D54"
+     },
+     "individuals": {
+      "value": 780.0,
+      "src": "E54"
+     },
+     "farmers": {
+      "value": 306.0,
+      "src": "F54"
+     },
+     "name": "Poblacion",
+     "psgc": 501602014
+    },
+    {
+     "sheetName": "SAN ANTONIO",
+     "row": 55,
+     "families": {
+      "value": 50.0,
+      "src": "D55"
+     },
+     "individuals": {
+      "value": 200.0,
+      "src": "E55"
+     },
+     "farmers": {
+      "value": 50.0,
+      "src": "F55"
+     },
+     "name": "San Antonio",
+     "psgc": 501602016
+    },
+    {
+     "sheetName": "SAN ISIDRO",
+     "row": 56,
+     "families": {
+      "value": 165.0,
+      "src": "D56"
+     },
+     "individuals": {
+      "value": 376.0,
+      "src": "E56"
+     },
+     "farmers": {
+      "value": 165.0,
+      "src": "F56"
+     },
+     "name": "San Isidro",
+     "psgc": 501602017
+    },
+    {
+     "sheetName": "SAN ROQUE",
+     "row": 57,
+     "families": {
+      "value": 358.0,
+      "src": "D57"
+     },
+     "individuals": {
+      "value": 1156.0,
+      "src": "E57"
+     },
+     "farmers": {
+      "value": 358.0,
+      "src": "F57"
+     },
+     "name": "San Roque",
+     "psgc": 501602018
+    },
+    {
+     "sheetName": "TANAWAN",
+     "row": 58,
+     "families": {
+      "value": 102.0,
+      "src": "D58"
+     },
+     "individuals": {
+      "value": 408.0,
+      "src": "E58"
+     },
+     "farmers": {
+      "value": 102.0,
+      "src": "F58"
+     },
+     "name": "Tanawan",
+     "psgc": 501602019
+    },
+    {
+     "sheetName": "UBANG",
+     "row": 59,
+     "families": {
+      "value": 226.0,
+      "src": "D59"
+     },
+     "individuals": {
+      "value": 452.0,
+      "src": "E59"
+     },
+     "farmers": {
+      "value": 226.0,
+      "src": "F59"
+     },
+     "name": "Ubang",
+     "psgc": 501602020
+    },
+    {
+     "sheetName": "VILLA AURORA",
+     "row": 60,
+     "families": {
+      "value": 105.0,
+      "src": "D60"
+     },
+     "individuals": {
+      "value": 420.0,
+      "src": "E60"
+     },
+     "farmers": {
+      "value": 105.0,
+      "src": "F60"
+     },
+     "name": "Villa Aurora",
+     "psgc": 501602021
+    },
+    {
+     "sheetName": "VILLA BELEN",
+     "row": 61,
+     "families": {
+      "value": 144.0,
+      "src": "D61"
+     },
+     "individuals": {
+      "value": 576.0,
+      "src": "E61"
+     },
+     "farmers": {
+      "value": 144.0,
+      "src": "F61"
+     },
+     "name": "Villa Belen",
+     "psgc": 501602022
+    }
+   ],
+   "metrics": {
+    "farmers": 5252.0,
+    "individuals": 15940.0,
+    "families": 5165.0,
+    "cases": null,
+    "value": null,
+    "area": null,
+    "needs": 11,
+    "needsAmount": 77830000.0
+   }
+  },
+  {
+   "id": "daet",
+   "name": "Daet",
+   "psgc": 501603000,
+   "declaration": {
+    "value": "SB RESO NO. 342-2026",
+    "src": "B62"
+   },
+   "individuals": {
+    "value": 404.0,
+    "src": "E62"
+   },
+   "farmers": {
+    "value": 404.0,
+    "src": "F62"
+   },
+   "health": {
+    "items": [
+     {
+      "illness": "Dengue",
+      "cases": 188.0,
+      "src": "M62"
+     }
+    ],
+    "period": "September 2026",
+    "total": {
+     "value": 188.0,
+     "src": "M62"
+    }
+   },
+   "actions": [
+    {
+     "value": "declared a State of Calamity in the Municipality of Daet due to the crisis in the distribution and availability of potable water, particularly in barangays experiencing critically low, intermittent, or zero water pressure",
+     "src": "O62"
+    },
+    {
+     "value": "Construction of 7 Units of Solar-Powered Irrigation System (Rice Program) sa Purok 4, Barangay San Isidro, Barangay Bibirao & Purok 4, Barangay Mambalite",
+     "src": "O62"
+    },
+    {
+     "value": "Allocation of 50% of the QRF and coordination with the PRC WASH Team and LGU Daet WASH Team to support the immediate response to the potable water crisis and ensure the timely delivery and equitable distribution of potable water to affected communities",
+     "src": "O62"
+    },
+    {
+     "value": "Activated MHO Operations Center",
+     "src": "O62"
+    }
+   ],
+   "caseLabel": "Dengue cases (Sept.)",
+   "barangays": [
+    {
+     "sheetName": "ALAWIHAO",
+     "row": 63,
+     "individuals": {
+      "value": 17.0,
+      "src": "E63"
+     },
+     "farmers": {
+      "value": 17.0,
+      "src": "F63"
+     },
+     "cases": {
+      "value": 11.0,
+      "src": "M63"
+     },
+     "name": "Alawihao",
+     "psgc": 501603001
+    },
+    {
+     "sheetName": "AWITAN",
+     "row": 64,
+     "individuals": {
+      "value": 18.0,
+      "src": "E64"
+     },
+     "farmers": {
+      "value": 18.0,
+      "src": "F64"
+     },
+     "cases": {
+      "value": 3.0,
+      "src": "M64"
+     },
+     "name": "Awitan",
+     "psgc": 501603002
+    },
+    {
+     "sheetName": "BAGASBAS",
+     "row": 65,
+     "individuals": {
+      "value": 9.0,
+      "src": "E65"
+     },
+     "farmers": {
+      "value": 9.0,
+      "src": "F65"
+     },
+     "cases": {
+      "value": 0.0,
+      "src": "M65"
+     },
+     "name": "Bagasbas",
+     "psgc": 501603003
+    },
+    {
+     "sheetName": "BARANGAY I",
+     "row": 66,
+     "individuals": {
+      "value": 2.0,
+      "src": "E66"
+     },
+     "farmers": {
+      "value": 2.0,
+      "src": "F66"
+     },
+     "cases": {
+      "value": 3.0,
+      "src": "M66"
+     },
+     "name": "Barangay I",
+     "psgc": 501603024
+    },
+    {
+     "sheetName": "BARANGAY II",
+     "row": 67,
+     "cases": {
+      "value": 8.0,
+      "src": "M67"
+     },
+     "name": "Barangay II",
+     "psgc": 501603025
+    },
+    {
+     "sheetName": "BARANGAY III",
+     "row": 68,
+     "cases": {
+      "value": 2.0,
+      "src": "M68"
+     },
+     "name": "Barangay III",
+     "psgc": 501603026
+    },
+    {
+     "sheetName": "BARANGAY IV",
+     "row": 69,
+     "individuals": {
+      "value": 1.0,
+      "src": "E69"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F69"
+     },
+     "cases": {
+      "value": 15.0,
+      "src": "M69"
+     },
+     "name": "Barangay IV",
+     "psgc": 501603027
+    },
+    {
+     "sheetName": "BARANGAY V",
+     "row": 70,
+     "individuals": {
+      "value": 1.0,
+      "src": "E70"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F70"
+     },
+     "cases": {
+      "value": 7.0,
+      "src": "M70"
+     },
+     "name": "Barangay V",
+     "psgc": 501603028
+    },
+    {
+     "sheetName": "BARANGAY VI",
+     "row": 71,
+     "cases": {
+      "value": 2.0,
+      "src": "M71"
+     },
+     "name": "Barangay VI",
+     "psgc": 501603029
+    },
+    {
+     "sheetName": "BARANGAY VII",
+     "row": 72,
+     "cases": {
+      "value": 3.0,
+      "src": "M72"
+     },
+     "name": "Barangay VII",
+     "psgc": 501603030
+    },
+    {
+     "sheetName": "BARANGAY VIII",
+     "row": 73,
+     "cases": {
+      "value": 7.0,
+      "src": "M73"
+     },
+     "name": "Barangay VIII",
+     "psgc": 501603031
+    },
+    {
+     "sheetName": "BIBIRAO",
+     "row": 74,
+     "individuals": {
+      "value": 15.0,
+      "src": "E74"
+     },
+     "farmers": {
+      "value": 15.0,
+      "src": "F74"
+     },
+     "cases": {
+      "value": 16.0,
+      "src": "M74"
+     },
+     "name": "Bibirao",
+     "psgc": 501603004
+    },
+    {
+     "sheetName": "BORABOD",
+     "row": 75,
+     "individuals": {
+      "value": 5.0,
+      "src": "E75"
+     },
+     "farmers": {
+      "value": 5.0,
+      "src": "F75"
+     },
+     "cases": {
+      "value": 1.0,
+      "src": "M75"
+     },
+     "name": "Borabod",
+     "psgc": 501603005
+    },
+    {
+     "sheetName": "CALASGASAN",
+     "row": 76,
+     "individuals": {
+      "value": 32.0,
+      "src": "E76"
+     },
+     "farmers": {
+      "value": 32.0,
+      "src": "F76"
+     },
+     "cases": {
+      "value": 6.0,
+      "src": "M76"
+     },
+     "name": "Calasgasan",
+     "psgc": 501603006
+    },
+    {
+     "sheetName": "CAMAMBUGAN",
+     "row": 77,
+     "individuals": {
+      "value": 1.0,
+      "src": "E77"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F77"
+     },
+     "cases": {
+      "value": 14.0,
+      "src": "M77"
+     },
+     "name": "Camambugan",
+     "psgc": 501603007
+    },
+    {
+     "sheetName": "COBANGBANG",
+     "row": 78,
+     "individuals": {
+      "value": 26.0,
+      "src": "E78"
+     },
+     "farmers": {
+      "value": 26.0,
+      "src": "F78"
+     },
+     "cases": {
+      "value": 4.0,
+      "src": "M78"
+     },
+     "name": "Cobangbang",
+     "psgc": 501603008
+    },
+    {
+     "sheetName": "DOGONGAN",
+     "row": 79,
+     "individuals": {
+      "value": 11.0,
+      "src": "E79"
+     },
+     "farmers": {
+      "value": 11.0,
+      "src": "F79"
+     },
+     "cases": {
+      "value": 12.0,
+      "src": "M79"
+     },
+     "name": "Dogongan",
+     "psgc": 501603012
+    },
+    {
+     "sheetName": "GAHONON",
+     "row": 80,
+     "cases": {
+      "value": 8.0,
+      "src": "M80"
+     },
+     "name": "Gahonon",
+     "psgc": 501603013
+    },
+    {
+     "sheetName": "GUBAT",
+     "row": 81,
+     "individuals": {
+      "value": 24.0,
+      "src": "E81"
+     },
+     "farmers": {
+      "value": 24.0,
+      "src": "F81"
+     },
+     "cases": {
+      "value": 14.0,
+      "src": "M81"
+     },
+     "name": "Gubat",
+     "psgc": 501603014
+    },
+    {
+     "sheetName": "LAG-ON",
+     "row": 82,
+     "individuals": {
+      "value": 2.0,
+      "src": "E82"
+     },
+     "farmers": {
+      "value": 2.0,
+      "src": "F82"
+     },
+     "cases": {
+      "value": 6.0,
+      "src": "M82"
+     },
+     "name": "Lag-On",
+     "psgc": 501603015
+    },
+    {
+     "sheetName": "MAGANG",
+     "row": 83,
+     "individuals": {
+      "value": 1.0,
+      "src": "E83"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F83"
+     },
+     "cases": {
+      "value": 18.0,
+      "src": "M83"
+     },
+     "name": "Magang",
+     "psgc": 501603018
+    },
+    {
+     "sheetName": "MAMBALITE",
+     "row": 84,
+     "individuals": {
+      "value": 127.0,
+      "src": "E84"
+     },
+     "farmers": {
+      "value": 127.0,
+      "src": "F84"
+     },
+     "cases": {
+      "value": 4.0,
+      "src": "M84"
+     },
+     "name": "Mambalite",
+     "psgc": 501603019
+    },
+    {
+     "sheetName": "MANCRUZ",
+     "row": 85,
+     "individuals": {
+      "value": 1.0,
+      "src": "E85"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F85"
+     },
+     "cases": {
+      "value": 10.0,
+      "src": "M85"
+     },
+     "name": "Mancruz",
+     "psgc": 501603021
+    },
+    {
+     "sheetName": "PAMORANGON",
+     "row": 86,
+     "individuals": {
+      "value": 18.0,
+      "src": "E86"
+     },
+     "farmers": {
+      "value": 18.0,
+      "src": "F86"
+     },
+     "cases": {
+      "value": 4.0,
+      "src": "M86"
+     },
+     "name": "Pamorangon",
+     "psgc": 501603023
+    },
+    {
+     "sheetName": "SAN ISIDRO",
+     "row": 87,
+     "individuals": {
+      "value": 93.0,
+      "src": "E87"
+     },
+     "farmers": {
+      "value": 93.0,
+      "src": "F87"
+     },
+     "cases": {
+      "value": 10.0,
+      "src": "M87"
+     },
+     "name": "San Isidro",
+     "psgc": 501603032
+    }
+   ],
+   "metrics": {
+    "farmers": 404.0,
+    "individuals": 404.0,
+    "families": null,
+    "cases": 188.0,
+    "value": null,
+    "area": null,
+    "needs": 0,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "jose-panganiban",
+   "name": "Jose Panganiban",
+   "psgc": 501605000,
+   "families": {
+    "value": 3185.0,
+    "src": "D88"
+   },
+   "individuals": {
+    "value": 3185.0,
+    "src": "E88"
+   },
+   "farmers": {
+    "value": 3185.0,
+    "src": "F88"
+   },
+   "health": {
+    "items": [
+     {
+      "illness": "Dengue",
+      "cases": 774.0,
+      "src": "M88"
+     }
+    ],
+    "period": "as of November 2, 2026",
+    "total": {
+     "value": 774.0,
+     "src": "M88"
+    }
+   },
+   "healthNote": {
+    "value": "As of November 2, 2026, a total of 774 dengue\n cases have been recorded, including 735",
+    "src": "L88"
+   },
+   "water": {
+    "value": "Below Normal",
+    "src": "N88"
+   },
+   "issues": {
+    "water": {
+     "value": "Four barangays in the municipality are experiencing\nbelow-normal to critical water supply levels. In response,\n the LGU of Jose Panganiban, in coordination with the\nMunicipal Fire Station and the Jose Panganiban Water\nDistrict, is conducting water rationing operations to\nprovide affected communities with access to water.",
+     "src": "Q88"
+    },
+    "health": {
+     "value": "Dengue cases remain prevalent in the municipality,\nalong with other diseases. Both hospitals in the\nmunicipality, namely Barrios-Busiños Medical\nClinic and Hospital and Jose Panganiban Primary\nHospital, are currently operating at full bed capacity.",
+     "src": "R88"
+    }
+   },
+   "actions": [
+    {
+     "value": "Water rationing with the Municipal Fire Station and Jose Panganiban Water District",
+     "src": "Q88"
+    }
+   ],
+   "needs": [
+    {
+     "item": "Financial Assistance of Affected Farmers",
+     "section": null,
+     "src": "V89",
+     "themes": [
+      "agri",
+      "livelihood"
+     ]
+    }
+   ],
+   "caseLabel": "Dengue cases",
+   "barangays": [
+    {
+     "sheetName": "Bagongbayan",
+     "row": 89,
+     "families": {
+      "value": 167.0,
+      "src": "D89"
+     },
+     "individuals": {
+      "value": 167.0,
+      "src": "E89"
+     },
+     "farmers": {
+      "value": 167.0,
+      "src": "F89"
+     },
+     "cases": {
+      "value": 49.0,
+      "src": "M89"
+     },
+     "water": {
+      "value": "Below Normal",
+      "src": "N89"
+     },
+     "waterPct": {
+      "value": 50.0,
+      "src": "N89",
+      "note": "Supply level relative to normal"
+     },
+     "actions": {
+      "value": "Water Rationing",
+      "src": "O89"
+     },
+     "name": "Bagong Bayan",
+     "psgc": 501605001
+    },
+    {
+     "sheetName": "Calero",
+     "row": 90,
+     "families": {
+      "value": 270.0,
+      "src": "D90"
+     },
+     "individuals": {
+      "value": 270.0,
+      "src": "E90"
+     },
+     "farmers": {
+      "value": 270.0,
+      "src": "F90"
+     },
+     "cases": {
+      "value": 34.0,
+      "src": "M90"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N90"
+     },
+     "name": "Calero",
+     "psgc": 501605002
+    },
+    {
+     "sheetName": "Dahican",
+     "row": 91,
+     "families": {
+      "value": 414.0,
+      "src": "D91"
+     },
+     "individuals": {
+      "value": 414.0,
+      "src": "E91"
+     },
+     "farmers": {
+      "value": 414.0,
+      "src": "F91"
+     },
+     "cases": {
+      "value": 11.0,
+      "src": "M91"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N91"
+     },
+     "name": "Dahican",
+     "psgc": 501605003
+    },
+    {
+     "sheetName": "Dayhagan",
+     "row": 92,
+     "families": {
+      "value": 86.0,
+      "src": "D92"
+     },
+     "individuals": {
+      "value": 86.0,
+      "src": "E92"
+     },
+     "farmers": {
+      "value": 86.0,
+      "src": "F92"
+     },
+     "cases": {
+      "value": 2.0,
+      "src": "M92"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N92"
+     },
+     "name": "Dayhagan",
+     "psgc": 501605004
+    },
+    {
+     "sheetName": "Larap",
+     "row": 93,
+     "families": {
+      "value": 416.0,
+      "src": "D93"
+     },
+     "individuals": {
+      "value": 416.0,
+      "src": "E93"
+     },
+     "farmers": {
+      "value": 416.0,
+      "src": "F93"
+     },
+     "cases": {
+      "value": 96.0,
+      "src": "M93"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N93"
+     },
+     "name": "Larap",
+     "psgc": 501605005
+    },
+    {
+     "sheetName": "Luklukan Norte",
+     "row": 94,
+     "families": {
+      "value": 1.0,
+      "src": "D94"
+     },
+     "individuals": {
+      "value": 1.0,
+      "src": "E94"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F94"
+     },
+     "cases": {
+      "value": 35.0,
+      "src": "M94"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N94"
+     },
+     "name": "Luklukan Norte",
+     "psgc": 501605006
+    },
+    {
+     "sheetName": "Luklukan Sur",
+     "row": 95,
+     "families": {
+      "value": 51.0,
+      "src": "D95"
+     },
+     "individuals": {
+      "value": 51.0,
+      "src": "E95"
+     },
+     "farmers": {
+      "value": 51.0,
+      "src": "F95"
+     },
+     "cases": {
+      "value": 46.0,
+      "src": "M95"
+     },
+     "name": "Luklukan Sur",
+     "psgc": 501605007
+    },
+    {
+     "sheetName": "Motherlode",
+     "row": 96,
+     "families": {
+      "value": 5.0,
+      "src": "D96"
+     },
+     "individuals": {
+      "value": 5.0,
+      "src": "E96"
+     },
+     "farmers": {
+      "value": 5.0,
+      "src": "F96"
+     },
+     "cases": {
+      "value": 33.0,
+      "src": "M96"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N96"
+     },
+     "name": "Motherlode",
+     "psgc": 501605008
+    },
+    {
+     "sheetName": "Nakalaya",
+     "row": 97,
+     "families": {
+      "value": 25.0,
+      "src": "D97"
+     },
+     "individuals": {
+      "value": 25.0,
+      "src": "E97"
+     },
+     "farmers": {
+      "value": 25.0,
+      "src": "F97"
+     },
+     "cases": {
+      "value": 26.0,
+      "src": "M97"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N97"
+     },
+     "name": "Nakalaya",
+     "psgc": 501605009
+    },
+    {
+     "sheetName": "North Poblacion",
+     "row": 98,
+     "families": {
+      "value": 10.0,
+      "src": "D98"
+     },
+     "individuals": {
+      "value": 10.0,
+      "src": "E98"
+     },
+     "farmers": {
+      "value": 10.0,
+      "src": "F98"
+     },
+     "cases": {
+      "value": 41.0,
+      "src": "M98"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N98"
+     },
+     "name": "North Poblacion",
+     "psgc": 501605014
+    },
+    {
+     "sheetName": "Osmeña",
+     "row": 99,
+     "families": {
+      "value": 289.0,
+      "src": "D99"
+     },
+     "individuals": {
+      "value": 289.0,
+      "src": "E99"
+     },
+     "farmers": {
+      "value": 289.0,
+      "src": "F99"
+     },
+     "cases": {
+      "value": 26.0,
+      "src": "M99"
+     },
+     "water": {
+      "value": "Critical",
+      "src": "N99"
+     },
+     "actions": {
+      "value": "Water Rationing",
+      "src": "O99"
+     },
+     "name": "Osmeña",
+     "psgc": 501605010
+    },
+    {
+     "sheetName": "Pagasa",
+     "row": 100,
+     "families": {
+      "value": 49.0,
+      "src": "D100"
+     },
+     "individuals": {
+      "value": 49.0,
+      "src": "E100"
+     },
+     "farmers": {
+      "value": 49.0,
+      "src": "F100"
+     },
+     "cases": {
+      "value": 3.0,
+      "src": "M100"
+     },
+     "name": "Pag-Asa",
+     "psgc": 501605011
+    },
+    {
+     "sheetName": "Parang",
+     "row": 101,
+     "families": {
+      "value": 357.0,
+      "src": "D101"
+     },
+     "individuals": {
+      "value": 357.0,
+      "src": "E101"
+     },
+     "farmers": {
+      "value": 357.0,
+      "src": "F101"
+     },
+     "cases": {
+      "value": 66.0,
+      "src": "M101"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N101"
+     },
+     "name": "Parang",
+     "psgc": 501605012
+    },
+    {
+     "sheetName": "Plaridel",
+     "row": 102,
+     "families": {
+      "value": 43.0,
+      "src": "D102"
+     },
+     "individuals": {
+      "value": 43.0,
+      "src": "E102"
+     },
+     "farmers": {
+      "value": 43.0,
+      "src": "F102"
+     },
+     "cases": {
+      "value": 27.0,
+      "src": "M102"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N102"
+     },
+     "name": "Plaridel",
+     "psgc": 501605013
+    },
+    {
+     "sheetName": "Salvacion",
+     "row": 103,
+     "families": {
+      "value": 254.0,
+      "src": "D103"
+     },
+     "individuals": {
+      "value": 254.0,
+      "src": "E103"
+     },
+     "farmers": {
+      "value": 254.0,
+      "src": "F103"
+     },
+     "cases": {
+      "value": 60.0,
+      "src": "M103"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N103"
+     },
+     "name": "Salvacion",
+     "psgc": 501605016
+    },
+    {
+     "sheetName": "San Isidro",
+     "row": 104,
+     "families": {
+      "value": 33.0,
+      "src": "D104"
+     },
+     "individuals": {
+      "value": 33.0,
+      "src": "E104"
+     },
+     "farmers": {
+      "value": 33.0,
+      "src": "F104"
+     },
+     "cases": {
+      "value": 7.0,
+      "src": "M104"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N104"
+     },
+     "name": "San Isidro",
+     "psgc": 501605017
+    },
+    {
+     "sheetName": "San Jose",
+     "row": 105,
+     "families": {
+      "value": 161.0,
+      "src": "D105"
+     },
+     "individuals": {
+      "value": 161.0,
+      "src": "E105"
+     },
+     "farmers": {
+      "value": 161.0,
+      "src": "F105"
+     },
+     "cases": {
+      "value": 5.0,
+      "src": "M105"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N105"
+     },
+     "name": "San Jose",
+     "psgc": 501605018
+    },
+    {
+     "sheetName": "San Martin",
+     "row": 106,
+     "families": {
+      "value": 59.0,
+      "src": "D106"
+     },
+     "individuals": {
+      "value": 59.0,
+      "src": "E106"
+     },
+     "farmers": {
+      "value": 59.0,
+      "src": "F106"
+     },
+     "cases": {
+      "value": 4.0,
+      "src": "M106"
+     },
+     "name": "San Martin",
+     "psgc": 501605019
+    },
+    {
+     "sheetName": "San Pedro",
+     "row": 107,
+     "families": {
+      "value": 32.0,
+      "src": "D107"
+     },
+     "individuals": {
+      "value": 32.0,
+      "src": "E107"
+     },
+     "farmers": {
+      "value": 32.0,
+      "src": "F107"
+     },
+     "cases": {
+      "value": 3.0,
+      "src": "M107"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N107"
+     },
+     "name": "San Pedro",
+     "psgc": 501605020
+    },
+    {
+     "sheetName": "San Rafael",
+     "row": 108,
+     "families": {
+      "value": 58.0,
+      "src": "D108"
+     },
+     "individuals": {
+      "value": 58.0,
+      "src": "E108"
+     },
+     "farmers": {
+      "value": 58.0,
+      "src": "F108"
+     },
+     "cases": {
+      "value": 20.0,
+      "src": "M108"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N108"
+     },
+     "name": "San Rafael",
+     "psgc": 501605021
+    },
+    {
+     "sheetName": "Sta Cruz",
+     "row": 109,
+     "families": {
+      "value": 112.0,
+      "src": "D109"
+     },
+     "individuals": {
+      "value": 112.0,
+      "src": "E109"
+     },
+     "farmers": {
+      "value": 112.0,
+      "src": "F109"
+     },
+     "cases": {
+      "value": 16.0,
+      "src": "M109"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N109"
+     },
+     "name": "Santa Cruz",
+     "psgc": 501605022
+    },
+    {
+     "sheetName": "Sta Elena",
+     "row": 110,
+     "families": {
+      "value": 23.0,
+      "src": "D110"
+     },
+     "individuals": {
+      "value": 23.0,
+      "src": "E110"
+     },
+     "farmers": {
+      "value": 23.0,
+      "src": "F110"
+     },
+     "cases": {
+      "value": 26.0,
+      "src": "M110"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N110"
+     },
+     "name": "Santa Elena",
+     "psgc": 501605023
+    },
+    {
+     "sheetName": "Sta Milagrosa",
+     "row": 111,
+     "families": {
+      "value": 107.0,
+      "src": "D111"
+     },
+     "individuals": {
+      "value": 107.0,
+      "src": "E111"
+     },
+     "farmers": {
+      "value": 107.0,
+      "src": "F111"
+     },
+     "cases": {
+      "value": 5.0,
+      "src": "M111"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N111"
+     },
+     "name": "Santa Milagrosa",
+     "psgc": 501605024
+    },
+    {
+     "sheetName": "Sta Rosa Norte",
+     "row": 112,
+     "families": {
+      "value": 40.0,
+      "src": "D112"
+     },
+     "individuals": {
+      "value": 40.0,
+      "src": "E112"
+     },
+     "farmers": {
+      "value": 40.0,
+      "src": "F112"
+     },
+     "cases": {
+      "value": 69.0,
+      "src": "M112"
+     },
+     "water": {
+      "value": "Below Normal",
+      "src": "N112"
+     },
+     "waterPct": {
+      "value": 20.0,
+      "src": "N112",
+      "note": "Supply level relative to normal"
+     },
+     "actions": {
+      "value": "Scheduling and Water Rationing",
+      "src": "O112"
+     },
+     "name": "Santa Rosa Norte",
+     "psgc": 501605025
+    },
+    {
+     "sheetName": "Sta Rosa Sur",
+     "row": 113,
+     "families": {
+      "value": 45.0,
+      "src": "D113"
+     },
+     "individuals": {
+      "value": 45.0,
+      "src": "E113"
+     },
+     "farmers": {
+      "value": 45.0,
+      "src": "F113"
+     },
+     "cases": {
+      "value": 35.0,
+      "src": "M113"
+     },
+     "water": {
+      "value": "Below Normal",
+      "src": "N113"
+     },
+     "waterPct": {
+      "value": 60.0,
+      "src": "N113",
+      "note": "Supply level relative to normal"
+     },
+     "actions": {
+      "value": "Scheduling and Water Rationing",
+      "src": "O113"
+     },
+     "name": "Santa Rosa Sur",
+     "psgc": 501605026
+    },
+    {
+     "sheetName": "South Poblacion",
+     "row": 114,
+     "families": {
+      "value": 14.0,
+      "src": "D114"
+     },
+     "individuals": {
+      "value": 14.0,
+      "src": "E114"
+     },
+     "farmers": {
+      "value": 14.0,
+      "src": "F114"
+     },
+     "cases": {
+      "value": 21.0,
+      "src": "M114"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N114"
+     },
+     "name": "South Poblacion",
+     "psgc": 501605015
+    },
+    {
+     "sheetName": "Tamisan",
+     "row": 115,
+     "families": {
+      "value": 64.0,
+      "src": "D115"
+     },
+     "individuals": {
+      "value": 64.0,
+      "src": "E115"
+     },
+     "farmers": {
+      "value": 64.0,
+      "src": "F115"
+     },
+     "cases": {
+      "value": 8.0,
+      "src": "M115"
+     },
+     "water": {
+      "value": "Normal",
+      "src": "N115"
+     },
+     "name": "Tamisan",
+     "psgc": 501605027
+    }
+   ],
+   "metrics": {
+    "farmers": 3185.0,
+    "individuals": 3185.0,
+    "families": 3185.0,
+    "cases": 774.0,
+    "value": null,
+    "area": null,
+    "needs": 1,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "labo",
+   "name": "Labo",
+   "psgc": 501606000,
+   "declaration": {
+    "value": "Resolution No. 803-2026",
+    "src": "B116"
+   },
+   "families": {
+    "value": 3407.0,
+    "src": "D116"
+   },
+   "farmers": {
+    "value": 3407.0,
+    "src": "F116"
+   },
+   "area": {
+    "value": 823.33074,
+    "src": "H116",
+    "note": "Partially damaged"
+   },
+   "crops": [
+    {
+     "crop": "Rice",
+     "volume": "3,286.80 MT",
+     "value": 8225000.0,
+     "src": "J116:K116"
+    },
+    {
+     "crop": "Corn",
+     "volume": "241 MT",
+     "value": 9832800.0,
+     "src": "J116:K116"
+    }
+   ],
+   "value": {
+    "value": 18057800.0,
+    "src": "K116",
+    "note": "Rice ₱8,225,000 + corn ₱9,832,800 (sheet: “9,832.800.00”), municipal-wide"
+   },
+   "water": {
+    "value": "Below-normal",
+    "src": "N116"
+   },
+   "issues": {
+    "food": {
+     "value": "High cost of pork products, low farm gate price",
+     "src": "P116"
+    },
+    "water": {
+     "value": "Insufficient potable water supply to households especially in Poblacion areas. Little to no water supply within the Poblacion area of the municipality, with Hiraya Water as the primary water concessionaire.",
+     "src": "Q116, Q118"
+    },
+    "health": {
+     "value": "High incidence of dengue cases",
+     "src": "R116"
+    },
+    "energy": {
+     "value": "- No major power service interruption experienced.",
+     "src": "T118"
+    },
+    "others": {
+     "value": "All National Roads and Bridges are passable.",
+     "src": "U118"
+    }
+   },
+   "needs": [
+    {
+     "item": "2 units solar-powered Emergency Water Disinfection and Filtration System",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "1000 units of water filter bucket assembly ki",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Provision of livelihood assistance",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Distribution of appropriate agricultural inputs and drought-resistant planting materials",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "Assistance for livestock feeds, veterinary services, and water provision",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "water",
+      "agri",
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Water delivery or other appropriate water-support interventions for affected livelihood areas",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "water",
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Provision of fishing and livelihood assistance to affected fisherfolk",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "fish",
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Skills training and alternative livelihood opportunities",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "water",
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Cash-for-work or other appropriate income-support programs",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Market linkage and assistance for affected producers",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Conduct of damage and loss assessment for agriculture and livelihood sectors",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "agri",
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Continuous monitoring of households whose primary source of income remains affected",
+     "section": null,
+     "src": "V116",
+     "themes": [
+      "livelihood"
+     ]
+    }
+   ],
+   "barangays": [
+    {
+     "sheetName": "Anahaw",
+     "row": 117,
+     "families": {
+      "value": 21.0,
+      "src": "D117"
+     },
+     "farmers": {
+      "value": 21.0,
+      "src": "F117"
+     },
+     "name": "Anahaw",
+     "psgc": 501606012
+    },
+    {
+     "sheetName": "Anameam",
+     "row": 118,
+     "families": {
+      "value": 15.0,
+      "src": "D118"
+     },
+     "farmers": {
+      "value": 15.0,
+      "src": "F118"
+     },
+     "name": "Anameam",
+     "psgc": 501606001
+    },
+    {
+     "sheetName": "Awitan",
+     "row": 119,
+     "families": {
+      "value": 84.0,
+      "src": "D119"
+     },
+     "farmers": {
+      "value": 84.0,
+      "src": "F119"
+     },
+     "partialHa": {
+      "value": 30.19,
+      "src": "H119"
+     },
+     "name": "Awitan",
+     "psgc": 501606002
+    },
+    {
+     "sheetName": "Baay",
+     "row": 120,
+     "families": {
+      "value": 91.0,
+      "src": "D120"
+     },
+     "farmers": {
+      "value": 91.0,
+      "src": "F120"
+     },
+     "name": "Baay",
+     "psgc": 501606003
+    },
+    {
+     "sheetName": "Bagacay",
+     "row": 121,
+     "families": {
+      "value": 115.0,
+      "src": "D121"
+     },
+     "farmers": {
+      "value": 115.0,
+      "src": "F121"
+     },
+     "name": "Bagacay",
+     "psgc": 501606004
+    },
+    {
+     "sheetName": "Bagong Silang 1",
+     "row": 122,
+     "families": {
+      "value": 3.0,
+      "src": "D122"
+     },
+     "farmers": {
+      "value": 3.0,
+      "src": "F122"
+     },
+     "name": "Bagong Silang I",
+     "psgc": 501606005
+    },
+    {
+     "sheetName": "Bagong Silang 2",
+     "row": 123,
+     "families": {
+      "value": 49.0,
+      "src": "D123"
+     },
+     "farmers": {
+      "value": 49.0,
+      "src": "F123"
+     },
+     "partialHa": {
+      "value": 9.0,
+      "src": "H123"
+     },
+     "name": "Bagong Silang II",
+     "psgc": 501606006
+    },
+    {
+     "sheetName": "Bagong Silang 3",
+     "row": 124,
+     "families": {
+      "value": 73.0,
+      "src": "D124"
+     },
+     "farmers": {
+      "value": 73.0,
+      "src": "F124"
+     },
+     "partialHa": {
+      "value": 22.45,
+      "src": "H124"
+     },
+     "name": "Bagong Silang III",
+     "psgc": 501606049
+    },
+    {
+     "sheetName": "Bakiad",
+     "row": 125,
+     "families": {
+      "value": 356.0,
+      "src": "D125"
+     },
+     "farmers": {
+      "value": 356.0,
+      "src": "F125"
+     },
+     "partialHa": {
+      "value": 84.7815,
+      "src": "H125"
+     },
+     "name": "Bakiad",
+     "psgc": 501606007
+    },
+    {
+     "sheetName": "Bautista",
+     "row": 126,
+     "families": {
+      "value": 140.0,
+      "src": "D126"
+     },
+     "farmers": {
+      "value": 140.0,
+      "src": "F126"
+     },
+     "name": "Bautista",
+     "psgc": 501606008
+    },
+    {
+     "sheetName": "Bayabas",
+     "row": 127,
+     "families": {
+      "value": 44.0,
+      "src": "D127"
+     },
+     "farmers": {
+      "value": 44.0,
+      "src": "F127"
+     },
+     "partialHa": {
+      "value": 3.97,
+      "src": "H127"
+     },
+     "name": "Bayabas",
+     "psgc": 501606009
+    },
+    {
+     "sheetName": "Bayan Bayan",
+     "row": 128,
+     "families": {
+      "value": 8.0,
+      "src": "D128"
+     },
+     "farmers": {
+      "value": 8.0,
+      "src": "F128"
+     },
+     "name": "Bayan-bayan",
+     "psgc": 501606010
+    },
+    {
+     "sheetName": "Benit",
+     "row": 129,
+     "families": {
+      "value": 6.0,
+      "src": "D129"
+     },
+     "farmers": {
+      "value": 6.0,
+      "src": "F129"
+     },
+     "partialHa": {
+      "value": 3.5,
+      "src": "H129"
+     },
+     "name": "Benit",
+     "psgc": 501606011
+    },
+    {
+     "sheetName": "Bulhao",
+     "row": 130,
+     "families": {
+      "value": 74.0,
+      "src": "D130"
+     },
+     "farmers": {
+      "value": 74.0,
+      "src": "F130"
+     },
+     "partialHa": {
+      "value": 62.3879,
+      "src": "H130"
+     },
+     "name": "Bulhao",
+     "psgc": 501606016
+    },
+    {
+     "sheetName": "Cabatuhan",
+     "row": 131,
+     "families": {
+      "value": 182.0,
+      "src": "D131"
+     },
+     "farmers": {
+      "value": 182.0,
+      "src": "F131"
+     },
+     "partialHa": {
+      "value": 138.31,
+      "src": "H131"
+     },
+     "name": "Cabatuhan",
+     "psgc": 501606017
+    },
+    {
+     "sheetName": "Cabusay",
+     "row": 132,
+     "families": {
+      "value": 105.0,
+      "src": "D132"
+     },
+     "farmers": {
+      "value": 105.0,
+      "src": "F132"
+     },
+     "partialHa": {
+      "value": 66.67,
+      "src": "H132"
+     },
+     "name": "Cabusay",
+     "psgc": 501606018
+    },
+    {
+     "sheetName": "Calabasa",
+     "row": 133,
+     "families": {
+      "value": 32.0,
+      "src": "D133"
+     },
+     "farmers": {
+      "value": 32.0,
+      "src": "F133"
+     },
+     "name": "Calabasa",
+     "psgc": 501606019
+    },
+    {
+     "sheetName": "Canapawan",
+     "row": 134,
+     "families": {
+      "value": 44.0,
+      "src": "D134"
+     },
+     "farmers": {
+      "value": 44.0,
+      "src": "F134"
+     },
+     "partialHa": {
+      "value": 18.15,
+      "src": "H134"
+     },
+     "name": "Canapawan",
+     "psgc": 501606020
+    },
+    {
+     "sheetName": "Daguit",
+     "row": 135,
+     "families": {
+      "value": 179.0,
+      "src": "D135"
+     },
+     "farmers": {
+      "value": 179.0,
+      "src": "F135"
+     },
+     "partialHa": {
+      "value": 42.79,
+      "src": "H135"
+     },
+     "name": "Daguit",
+     "psgc": 501606021
+    },
+    {
+     "sheetName": "Dalas",
+     "row": 136,
+     "families": {
+      "value": 66.0,
+      "src": "D136"
+     },
+     "farmers": {
+      "value": 66.0,
+      "src": "F136"
+     },
+     "partialHa": {
+      "value": 25.23,
+      "src": "H136"
+     },
+     "name": "Dalas",
+     "psgc": 501606022
+    },
+    {
+     "sheetName": "Dumagmang",
+     "row": 137,
+     "families": {
+      "value": 16.0,
+      "src": "D137"
+     },
+     "farmers": {
+      "value": 16.0,
+      "src": "F137"
+     },
+     "name": "Dumagmang",
+     "psgc": 501606023
+    },
+    {
+     "sheetName": "Exciban",
+     "row": 138,
+     "families": {
+      "value": 47.0,
+      "src": "D138"
+     },
+     "farmers": {
+      "value": 47.0,
+      "src": "F138"
+     },
+     "partialHa": {
+      "value": 2.65,
+      "src": "H138"
+     },
+     "name": "Exciban",
+     "psgc": 501606024
+    },
+    {
+     "sheetName": "Fundado",
+     "row": 139,
+     "families": {
+      "value": 130.0,
+      "src": "D139"
+     },
+     "farmers": {
+      "value": 130.0,
+      "src": "F139"
+     },
+     "partialHa": {
+      "value": 28.9823,
+      "src": "H139"
+     },
+     "name": "Fundado",
+     "psgc": 501606025
+    },
+    {
+     "sheetName": "Guinacutan",
+     "row": 140,
+     "families": {
+      "value": 123.0,
+      "src": "D140"
+     },
+     "farmers": {
+      "value": 123.0,
+      "src": "F140"
+     },
+     "partialHa": {
+      "value": 7.1,
+      "src": "H140"
+     },
+     "name": "Guinacutan",
+     "psgc": 501606026
+    },
+    {
+     "sheetName": "Guisican",
+     "row": 141,
+     "families": {
+      "value": 100.0,
+      "src": "D141"
+     },
+     "farmers": {
+      "value": 100.0,
+      "src": "F141"
+     },
+     "partialHa": {
+      "value": 15.44,
+      "src": "H141"
+     },
+     "name": "Guisican",
+     "psgc": 501606027
+    },
+    {
+     "sheetName": "Gumamela",
+     "row": 142,
+     "families": {
+      "value": 20.0,
+      "src": "D142"
+     },
+     "farmers": {
+      "value": 20.0,
+      "src": "F142"
+     },
+     "partialHa": {
+      "value": 2.0,
+      "src": "H142"
+     },
+     "name": "Gumamela",
+     "psgc": 501606013
+    },
+    {
+     "sheetName": "Iberica",
+     "row": 143,
+     "families": {
+      "value": 39.0,
+      "src": "D143"
+     },
+     "farmers": {
+      "value": 39.0,
+      "src": "F143"
+     },
+     "partialHa": {
+      "value": 5.5,
+      "src": "H143"
+     },
+     "name": "Iberica",
+     "psgc": 501606028
+    },
+    {
+     "sheetName": "Kalamunding",
+     "row": 144,
+     "families": {
+      "value": 11.0,
+      "src": "D144"
+     },
+     "farmers": {
+      "value": 11.0,
+      "src": "F144"
+     },
+     "name": "Kalamunding",
+     "psgc": 501606015
+    },
+    {
+     "sheetName": "Lugui",
+     "row": 145,
+     "families": {
+      "value": 26.0,
+      "src": "D145"
+     },
+     "farmers": {
+      "value": 26.0,
+      "src": "F145"
+     },
+     "name": "Lugui",
+     "psgc": 501606030
+    },
+    {
+     "sheetName": "Mabilo I",
+     "row": 146,
+     "families": {
+      "value": 12.0,
+      "src": "D146"
+     },
+     "farmers": {
+      "value": 12.0,
+      "src": "F146"
+     },
+     "name": "Mabilo I",
+     "psgc": 501606031
+    },
+    {
+     "sheetName": "Mabilo II",
+     "row": 147,
+     "families": {
+      "value": 19.0,
+      "src": "D147"
+     },
+     "farmers": {
+      "value": 19.0,
+      "src": "F147"
+     },
+     "partialHa": {
+      "value": 4.5,
+      "src": "H147"
+     },
+     "name": "Mabilo II",
+     "psgc": 501606032
+    },
+    {
+     "sheetName": "Macogon",
+     "row": 148,
+     "families": {
+      "value": 15.0,
+      "src": "D148"
+     },
+     "farmers": {
+      "value": 15.0,
+      "src": "F148"
+     },
+     "partialHa": {
+      "value": 8.0,
+      "src": "H148"
+     },
+     "name": "Macogon",
+     "psgc": 501606033
+    },
+    {
+     "sheetName": "Mahawan hawan",
+     "row": 149,
+     "families": {
+      "value": 22.0,
+      "src": "D149"
+     },
+     "farmers": {
+      "value": 22.0,
+      "src": "F149"
+     },
+     "partialHa": {
+      "value": 16.5,
+      "src": "H149"
+     },
+     "name": "Mahawan-hawan",
+     "psgc": 501606034
+    },
+    {
+     "sheetName": "Malangcao Basud",
+     "row": 150,
+     "families": {
+      "value": 35.0,
+      "src": "D150"
+     },
+     "farmers": {
+      "value": 35.0,
+      "src": "F150"
+     },
+     "partialHa": {
+      "value": 1.79,
+      "src": "H150"
+     },
+     "name": "Malangcao-Basud",
+     "psgc": 501606035
+    },
+    {
+     "sheetName": "Malasugui",
+     "row": 151,
+     "families": {
+      "value": 107.0,
+      "src": "D151"
+     },
+     "farmers": {
+      "value": 107.0,
+      "src": "F151"
+     },
+     "partialHa": {
+      "value": 21.06424,
+      "src": "H151"
+     },
+     "name": "Malasugui",
+     "psgc": 501606036
+    },
+    {
+     "sheetName": "Malatap",
+     "row": 152,
+     "families": {
+      "value": 19.0,
+      "src": "D152"
+     },
+     "farmers": {
+      "value": 19.0,
+      "src": "F152"
+     },
+     "partialHa": {
+      "value": 4.8,
+      "src": "H152"
+     },
+     "name": "Malatap",
+     "psgc": 501606037
+    },
+    {
+     "sheetName": "Malaya",
+     "row": 153,
+     "families": {
+      "value": 100.0,
+      "src": "D153"
+     },
+     "farmers": {
+      "value": 100.0,
+      "src": "F153"
+     },
+     "partialHa": {
+      "value": 35.5,
+      "src": "H153"
+     },
+     "name": "Malaya",
+     "psgc": 501606038
+    },
+    {
+     "sheetName": "Malibago",
+     "row": 154,
+     "families": {
+      "value": 56.0,
+      "src": "D154"
+     },
+     "farmers": {
+      "value": 56.0,
+      "src": "F154"
+     },
+     "partialHa": {
+      "value": 15.5,
+      "src": "H154"
+     },
+     "name": "Malibago",
+     "psgc": 501606039
+    },
+    {
+     "sheetName": "Maot",
+     "row": 155,
+     "families": {
+      "value": 47.0,
+      "src": "D155"
+     },
+     "farmers": {
+      "value": 47.0,
+      "src": "F155"
+     },
+     "partialHa": {
+      "value": 3.86,
+      "src": "H155"
+     },
+     "name": "Maot",
+     "psgc": 501606040
+    },
+    {
+     "sheetName": "Masalong",
+     "row": 156,
+     "families": {
+      "value": 38.0,
+      "src": "D156"
+     },
+     "farmers": {
+      "value": 38.0,
+      "src": "F156"
+     },
+     "name": "Masalong",
+     "psgc": 501606041
+    },
+    {
+     "sheetName": "Matanlang",
+     "row": 157,
+     "families": {
+      "value": 12.0,
+      "src": "D157"
+     },
+     "farmers": {
+      "value": 12.0,
+      "src": "F157"
+     },
+     "partialHa": {
+      "value": 4.25,
+      "src": "H157"
+     },
+     "name": "Matanlang",
+     "psgc": 501606042
+    },
+    {
+     "sheetName": "Napaod",
+     "row": 158,
+     "families": {
+      "value": 2.0,
+      "src": "D158"
+     },
+     "farmers": {
+      "value": 2.0,
+      "src": "F158"
+     },
+     "name": "Napaod",
+     "psgc": 501606043
+    },
+    {
+     "sheetName": "Pag asa",
+     "row": 159,
+     "families": {
+      "value": 36.0,
+      "src": "D159"
+     },
+     "farmers": {
+      "value": 36.0,
+      "src": "F159"
+     },
+     "partialHa": {
+      "value": 1.6,
+      "src": "H159"
+     },
+     "name": "Pag-Asa",
+     "psgc": 501606044
+    },
+    {
+     "sheetName": "Pang pang",
+     "row": 160,
+     "families": {
+      "value": 19.0,
+      "src": "D160"
+     },
+     "farmers": {
+      "value": 19.0,
+      "src": "F160"
+     },
+     "partialHa": {
+      "value": 18.595,
+      "src": "H160"
+     },
+     "name": "Pangpang",
+     "psgc": 501606045
+    },
+    {
+     "sheetName": "Pinya",
+     "row": 161,
+     "families": {
+      "value": 12.0,
+      "src": "D161"
+     },
+     "farmers": {
+      "value": 12.0,
+      "src": "F161"
+     },
+     "name": "Pinya",
+     "psgc": 501606046
+    },
+    {
+     "sheetName": "San Antonio",
+     "row": 162,
+     "families": {
+      "value": 5.0,
+      "src": "D162"
+     },
+     "farmers": {
+      "value": 5.0,
+      "src": "F162"
+     },
+     "name": "San Antonio",
+     "psgc": 501606047
+    },
+    {
+     "sheetName": "San Francisco",
+     "row": 163,
+     "families": {
+      "value": 9.0,
+      "src": "D163"
+     },
+     "farmers": {
+      "value": 9.0,
+      "src": "F163"
+     },
+     "name": "San Francisco",
+     "psgc": 501606014
+    },
+    {
+     "sheetName": "Santa Cruz",
+     "row": 164,
+     "families": {
+      "value": 302.0,
+      "src": "D164"
+     },
+     "farmers": {
+      "value": 302.0,
+      "src": "F164"
+     },
+     "partialHa": {
+      "value": 6.0,
+      "src": "H164"
+     },
+     "name": "Santa Cruz",
+     "psgc": 501606048
+    },
+    {
+     "sheetName": "Submakin",
+     "row": 165,
+     "families": {
+      "value": 20.0,
+      "src": "D165"
+     },
+     "farmers": {
+      "value": 20.0,
+      "src": "F165"
+     },
+     "partialHa": {
+      "value": 5.0,
+      "src": "H165"
+     },
+     "name": "Submakin",
+     "psgc": 501606050
+    },
+    {
+     "sheetName": "Talobatib",
+     "row": 166,
+     "families": {
+      "value": 75.0,
+      "src": "D166"
+     },
+     "farmers": {
+      "value": 75.0,
+      "src": "F166"
+     },
+     "partialHa": {
+      "value": 71.5198,
+      "src": "H166"
+     },
+     "name": "Talobatib",
+     "psgc": 501606051
+    },
+    {
+     "sheetName": "Tigbinan",
+     "row": 167,
+     "families": {
+      "value": 206.0,
+      "src": "D167"
+     },
+     "farmers": {
+      "value": 206.0,
+      "src": "F167"
+     },
+     "partialHa": {
+      "value": 35.75,
+      "src": "H167"
+     },
+     "name": "Tigbinan",
+     "psgc": 501606052
+    },
+    {
+     "sheetName": "Tulay na Lupa",
+     "row": 168,
+     "families": {
+      "value": 40.0,
+      "src": "D168"
+     },
+     "farmers": {
+      "value": 40.0,
+      "src": "F168"
+     },
+     "name": "Tulay Na Lupa",
+     "psgc": 501606053
+    }
+   ],
+   "metrics": {
+    "farmers": 3407.0,
+    "individuals": null,
+    "families": 3407.0,
+    "cases": null,
+    "value": 18057800.0,
+    "area": 823.33074,
+    "needs": 12,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "mercedes",
+   "name": "Mercedes",
+   "psgc": 501607000,
+   "declaration": {
+    "value": "Resolution No. 255-2026",
+    "src": "B170"
+   },
+   "families": {
+    "value": 1523.0,
+    "src": "D170"
+   },
+   "individuals": {
+    "value": 7615.0,
+    "src": "E170"
+   },
+   "farmers": {
+    "value": 1523.0,
+    "src": "F170"
+   },
+   "affectedBarangays": {
+    "value": 26.0,
+    "src": "C170"
+   },
+   "areaNote": {
+    "value": "The affected area in hectares cannot be accurately classified as either totally or partially damaged, as the situation involves two conditions. Some farmers, particularly those in rainfed areas, were unable to plant due to lack of water supply. Meanwhile, other farmers were able to plant but experienced crop damage and production losses due to inadequate water availability during the growing period.\nThus, the affected area includes both unplanted areas due to lack of water and planted areas that sustained damage due to insufficient water supply.",
+    "src": "G170"
+   },
+   "health": {
+    "items": [
+     {
+      "illness": "Hypertension",
+      "cases": 124.0,
+      "src": "L170:M170"
+     },
+     {
+      "illness": "Asthma",
+      "cases": 11.0,
+      "src": "L170:M170"
+     },
+     {
+      "illness": "Gastroenteritis",
+      "cases": 5.0,
+      "src": "L170:M170"
+     },
+     {
+      "illness": "Dengue",
+      "cases": 28.0,
+      "src": "L170:M170"
+     }
+    ],
+    "period": "September 1 – October 9, 2026",
+    "total": {
+     "value": 168.0,
+     "src": "M169"
+    }
+   },
+   "water": {
+    "value": "Normal",
+    "src": "N169"
+   },
+   "actions": [
+    {
+     "value": "Conducted a Technical Working Group Coordination Meeting on El Niño and Dengue Preparedness and implemented appropriate preparedness and preventive measures in coordination with concerned offices and stakeholders",
+     "src": "O170"
+    },
+    {
+     "value": "Ongoing inventory and assessment of cooling systems in schools within the Municipality of Mercedes to determine existing cooling capacity and identify preparedness needs in anticipation of El Niño conditions",
+     "src": "O170"
+    },
+    {
+     "value": "Conduct data gathering of vulnerable populations in relation for El Niño Technical Working Group",
+     "src": "O170"
+    },
+    {
+     "value": "The list of farmers and fisherfolk affected by El Niño has already been submitted to the concerned offices for possible assistance",
+     "src": "O170"
+    }
+   ],
+   "issues": {
+    "food": {
+     "value": "El Niño may adversely affect food security by reducing agricultural and fishery production, limiting water availability for food production, decreasing the income of farmers and fisherfolk, increasing food prices, and reducing the availability and affordability of nutritious food. Prolonged production losses may further weaken household purchasing capacity and the municipality’s local food supply, particularly among vulnerable and agriculture-dependent households",
+     "src": "P170"
+    },
+    "water": {
+     "value": "insufficient water supply to households in all barangays",
+     "src": "Q169"
+    },
+    "energy": {
+     "value": "experienced occasional brownout",
+     "src": "T169"
+    }
+   },
+   "needs": [
+    {
+     "item": "12 sets Installation of Pump Irrigation Systems from Open Sources (PISOS)",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "water",
+      "agri"
+     ]
+    },
+    {
+     "item": "10 units Shallow Tube Well (STW) Construction(Drilling, casing, and pump installation)",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "600 bags Drought-Tolerant Variety Rice Seeds",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "1000 kits Provision of lowland vegetable and short-gestation seeds",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "600 bags Soil Ameliorants & Organic Bio-Fertilizers",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "300 kits Veterinary Heat-Stress Packages(biologics, vitamins, feed supplements and dewormers)",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "agri",
+      "health"
+     ]
+    },
+    {
+     "item": "3 units Forage & Silage Bank Establishment",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "10 units Biogas System from swine manure",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "5 units Solar Powered Irrigation System",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "Rehabilitation of CIS",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "20 units Fish Aggregating Devices (Municipal Payao)",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "fish"
+     ]
+    },
+    {
+     "item": "4000 sets Deep-Water Fishing Gear Kits",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "water",
+      "fish"
+     ]
+    },
+    {
+     "item": "20 units Distribution of Water Pump",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "3 units Establishment of Cold Storage",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "fish"
+     ]
+    },
+    {
+     "item": "10 units Urban Aquaponics/Hydroponics",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "fish"
+     ]
+    },
+    {
+     "item": "5 units Establishment of Aquaculture (Catfish)",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "fish"
+     ]
+    },
+    {
+     "item": "4 Water Tucks,solar powered lamps, 14k hygiene kits, rice and other essential commodities for 14k families",
+     "section": null,
+     "src": "V170",
+     "themes": [
+      "water",
+      "health",
+      "logistics"
+     ]
+    }
+   ],
+   "notes": [
+    "The municipal summary for Mercedes sits on the unlabelled row 169, directly above the row naming the municipality."
+   ],
+   "barangays": [
+    {
+     "sheetName": "APUAO",
+     "row": 171,
+     "families": {
+      "value": 4.0,
+      "src": "D171"
+     },
+     "individuals": {
+      "value": 20.0,
+      "src": "E171"
+     },
+     "farmers": {
+      "value": 4.0,
+      "src": "F171"
+     },
+     "name": "Apuao",
+     "psgc": 501607001
+    },
+    {
+     "sheetName": "II",
+     "row": 172,
+     "families": {
+      "value": 1.0,
+      "src": "D172"
+     },
+     "individuals": {
+      "value": 5.0,
+      "src": "E172"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F172"
+     },
+     "name": "Barangay II",
+     "psgc": 501607003
+    },
+    {
+     "sheetName": "III",
+     "row": 173,
+     "families": {
+      "value": 1.0,
+      "src": "D173"
+     },
+     "individuals": {
+      "value": 5.0,
+      "src": "E173"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F173"
+     },
+     "name": "Barangay III",
+     "psgc": 501607004
+    },
+    {
+     "sheetName": "IV",
+     "row": 174,
+     "families": {
+      "value": 1.0,
+      "src": "D174"
+     },
+     "individuals": {
+      "value": 5.0,
+      "src": "E174"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F174"
+     },
+     "name": "Barangay IV",
+     "psgc": 501607005
+    },
+    {
+     "sheetName": "V",
+     "row": 175,
+     "families": {
+      "value": 4.0,
+      "src": "D175"
+     },
+     "individuals": {
+      "value": 20.0,
+      "src": "E175"
+     },
+     "farmers": {
+      "value": 4.0,
+      "src": "F175"
+     },
+     "name": "Barangay V",
+     "psgc": 501607006
+    },
+    {
+     "sheetName": "VI",
+     "row": 176,
+     "families": {
+      "value": 1.0,
+      "src": "D176"
+     },
+     "individuals": {
+      "value": 5.0,
+      "src": "E176"
+     },
+     "farmers": {
+      "value": 1.0,
+      "src": "F176"
+     },
+     "name": "Barangay VI",
+     "psgc": 501607007
+    },
+    {
+     "sheetName": "CARINGO",
+     "row": 177,
+     "families": {
+      "value": 56.0,
+      "src": "D177"
+     },
+     "individuals": {
+      "value": 280.0,
+      "src": "E177"
+     },
+     "farmers": {
+      "value": 56.0,
+      "src": "F177"
+     },
+     "name": "Caringo",
+     "psgc": 501607009
+    },
+    {
+     "sheetName": "CATANDUNGANON",
+     "row": 178,
+     "families": {
+      "value": 72.0,
+      "src": "D178"
+     },
+     "individuals": {
+      "value": 360.0,
+      "src": "E178"
+     },
+     "farmers": {
+      "value": 72.0,
+      "src": "F178"
+     },
+     "name": "Catandunganon",
+     "psgc": 501607010
+    },
+    {
+     "sheetName": "CAYUCYUCAN",
+     "row": 179,
+     "families": {
+      "value": 89.0,
+      "src": "D179"
+     },
+     "individuals": {
+      "value": 445.0,
+      "src": "E179"
+     },
+     "farmers": {
+      "value": 89.0,
+      "src": "F179"
+     },
+     "name": "Cayucyucan",
+     "psgc": 501607011
+    },
+    {
+     "sheetName": "COLASI",
+     "row": 180,
+     "families": {
+      "value": 205.0,
+      "src": "D180"
+     },
+     "individuals": {
+      "value": 1025.0,
+      "src": "E180"
+     },
+     "farmers": {
+      "value": 205.0,
+      "src": "F180"
+     },
+     "name": "Colasi",
+     "psgc": 501607012
+    },
+    {
+     "sheetName": "DEL ROSARIO",
+     "row": 181,
+     "families": {
+      "value": 216.0,
+      "src": "D181"
+     },
+     "individuals": {
+      "value": 1080.0,
+      "src": "E181"
+     },
+     "farmers": {
+      "value": 216.0,
+      "src": "F181"
+     },
+     "name": "Del Rosario",
+     "psgc": 501607013
+    },
+    {
+     "sheetName": "GABOC",
+     "row": 182,
+     "families": {
+      "value": 101.0,
+      "src": "D182"
+     },
+     "individuals": {
+      "value": 505.0,
+      "src": "E182"
+     },
+     "farmers": {
+      "value": 101.0,
+      "src": "F182"
+     },
+     "name": "Gaboc",
+     "psgc": 501607014
+    },
+    {
+     "sheetName": "HAMORAON",
+     "row": 183,
+     "families": {
+      "value": 70.0,
+      "src": "D183"
+     },
+     "individuals": {
+      "value": 350.0,
+      "src": "E183"
+     },
+     "farmers": {
+      "value": 70.0,
+      "src": "F183"
+     },
+     "name": "Hamoraon",
+     "psgc": 501607015
+    },
+    {
+     "sheetName": "HINIPAAN",
+     "row": 184,
+     "families": {
+      "value": 33.0,
+      "src": "D184"
+     },
+     "individuals": {
+      "value": 165.0,
+      "src": "E184"
+     },
+     "farmers": {
+      "value": 33.0,
+      "src": "F184"
+     },
+     "name": "Hinipaan",
+     "psgc": 501607016
+    },
+    {
+     "sheetName": "LALAWIGAN",
+     "row": 185,
+     "families": {
+      "value": 31.0,
+      "src": "D185"
+     },
+     "individuals": {
+      "value": 155.0,
+      "src": "E185"
+     },
+     "farmers": {
+      "value": 31.0,
+      "src": "F185"
+     },
+     "name": "Lalawigan",
+     "psgc": 501607017
+    },
+    {
+     "sheetName": "LANOT",
+     "row": 186,
+     "families": {
+      "value": 17.0,
+      "src": "D186"
+     },
+     "individuals": {
+      "value": 85.0,
+      "src": "E186"
+     },
+     "farmers": {
+      "value": 17.0,
+      "src": "F186"
+     },
+     "name": "Lanot",
+     "psgc": 501607018
+    },
+    {
+     "sheetName": "MAMBUNGALON",
+     "row": 187,
+     "families": {
+      "value": 87.0,
+      "src": "D187"
+     },
+     "individuals": {
+      "value": 435.0,
+      "src": "E187"
+     },
+     "farmers": {
+      "value": 87.0,
+      "src": "F187"
+     },
+     "name": "Mambungalon",
+     "psgc": 501607019
+    },
+    {
+     "sheetName": "MANGUISOC",
+     "row": 188,
+     "families": {
+      "value": 51.0,
+      "src": "D188"
+     },
+     "individuals": {
+      "value": 255.0,
+      "src": "E188"
+     },
+     "farmers": {
+      "value": 51.0,
+      "src": "F188"
+     },
+     "name": "Manguisoc",
+     "psgc": 501607020
+    },
+    {
+     "sheetName": "MASALONGSALONG",
+     "row": 189,
+     "families": {
+      "value": 92.0,
+      "src": "D189"
+     },
+     "individuals": {
+      "value": 460.0,
+      "src": "E189"
+     },
+     "farmers": {
+      "value": 92.0,
+      "src": "F189"
+     },
+     "name": "Masalongsalong",
+     "psgc": 501607021
+    },
+    {
+     "sheetName": "MATOOGTOOG",
+     "row": 190,
+     "families": {
+      "value": 73.0,
+      "src": "D190"
+     },
+     "individuals": {
+      "value": 365.0,
+      "src": "E190"
+     },
+     "farmers": {
+      "value": 73.0,
+      "src": "F190"
+     },
+     "name": "Matoogtoog",
+     "psgc": 501607022
+    },
+    {
+     "sheetName": "PAMBUHAN",
+     "row": 191,
+     "families": {
+      "value": 218.0,
+      "src": "D191"
+     },
+     "individuals": {
+      "value": 1090.0,
+      "src": "E191"
+     },
+     "farmers": {
+      "value": 218.0,
+      "src": "F191"
+     },
+     "name": "Pambuhan",
+     "psgc": 501607023
+    },
+    {
+     "sheetName": "QUINAPAGUIAN",
+     "row": 192,
+     "families": {
+      "value": 30.0,
+      "src": "D192"
+     },
+     "individuals": {
+      "value": 150.0,
+      "src": "E192"
+     },
+     "farmers": {
+      "value": 30.0,
+      "src": "F192"
+     },
+     "name": "Quinapaguian",
+     "psgc": 501607024
+    },
+    {
+     "sheetName": "SAN ROQUE",
+     "row": 193,
+     "families": {
+      "value": 14.0,
+      "src": "D193"
+     },
+     "individuals": {
+      "value": 70.0,
+      "src": "E193"
+     },
+     "farmers": {
+      "value": 14.0,
+      "src": "F193"
+     },
+     "name": "San Roque",
+     "psgc": 501607025
+    },
+    {
+     "sheetName": "TARUM",
+     "row": 194,
+     "families": {
+      "value": 56.0,
+      "src": "D194"
+     },
+     "individuals": {
+      "value": 280.0,
+      "src": "E194"
+     },
+     "farmers": {
+      "value": 56.0,
+      "src": "F194"
+     },
+     "name": "Tarum",
+     "psgc": 501607026
+    }
+   ],
+   "metrics": {
+    "farmers": 1523.0,
+    "individuals": 7615.0,
+    "families": 1523.0,
+    "cases": 168.0,
+    "value": null,
+    "area": null,
+    "needs": 17,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "paracale",
+   "name": "Paracale",
+   "psgc": 501608000,
+   "declaration": {
+    "value": "SP Resolution No. 803-2026",
+    "src": "B195"
+   },
+   "families": {
+    "value": 0.0,
+    "src": "D195"
+   },
+   "individuals": {
+    "value": 0.0,
+    "src": "E195"
+   },
+   "farmers": {
+    "value": 3775.0,
+    "src": "F195"
+   },
+   "needs": [
+    {
+     "item": "10k Portable water storage containers",
+     "section": null,
+     "src": "V195",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "500 boxes Water purification tablets or water treatment supplies",
+     "section": null,
+     "src": "V195",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "PPEs for field personnel for extreme heat",
+     "section": null,
+     "src": "V195",
+     "themes": [
+      "health"
+     ]
+    }
+   ],
+   "barangays": [
+    {
+     "sheetName": "AWITAN",
+     "row": 196,
+     "farmers": {
+      "value": 25.0,
+      "src": "F196"
+     },
+     "name": "Awitan",
+     "psgc": 501608001
+    },
+    {
+     "sheetName": "BAKAL",
+     "row": 197,
+     "farmers": {
+      "value": 136.0,
+      "src": "F197"
+     },
+     "name": "Bakal",
+     "psgc": 501608003
+    },
+    {
+     "sheetName": "BAGUMBAYAN",
+     "row": 198,
+     "farmers": {
+      "value": 234.0,
+      "src": "F198"
+     },
+     "name": "Bagumbayan",
+     "psgc": 501608002
+    },
+    {
+     "sheetName": "BATOBALANI",
+     "row": 199,
+     "farmers": {
+      "value": 458.0,
+      "src": "F199"
+     },
+     "name": "Batobalani",
+     "psgc": 501608004
+    },
+    {
+     "sheetName": "CALABURNAY",
+     "row": 200,
+     "farmers": {
+      "value": 113.0,
+      "src": "F200"
+     },
+     "name": "Calaburnay",
+     "psgc": 501608005
+    },
+    {
+     "sheetName": "CAPACUAN",
+     "row": 201,
+     "farmers": {
+      "value": 195.0,
+      "src": "F201"
+     },
+     "name": "Capacuan",
+     "psgc": 501608006
+    },
+    {
+     "sheetName": "CASALUGAN",
+     "row": 202,
+     "farmers": {
+      "value": 106.0,
+      "src": "F202"
+     },
+     "name": "Casalugan",
+     "psgc": 501608007
+    },
+    {
+     "sheetName": "DAGANG",
+     "row": 203,
+     "farmers": {
+      "value": 104.0,
+      "src": "F203"
+     },
+     "name": "Dagang",
+     "psgc": 501608008
+    },
+    {
+     "sheetName": "DALNAC",
+     "row": 204,
+     "farmers": {
+      "value": 196.0,
+      "src": "F204"
+     },
+     "name": "Dalnac",
+     "psgc": 501608009
+    },
+    {
+     "sheetName": "DANCALAN",
+     "row": 205,
+     "farmers": {
+      "value": 157.0,
+      "src": "F205"
+     },
+     "name": "Dancalan",
+     "psgc": 501608010
+    },
+    {
+     "sheetName": "GUMAUS",
+     "row": 206,
+     "farmers": {
+      "value": 175.0,
+      "src": "F206"
+     },
+     "name": "Gumaus",
+     "psgc": 501608011
+    },
+    {
+     "sheetName": "LABNIG",
+     "row": 207,
+     "farmers": {
+      "value": 104.0,
+      "src": "F207"
+     },
+     "name": "Labnig",
+     "psgc": 501608012
+    },
+    {
+     "sheetName": "MACOLABO ISLAND",
+     "row": 208,
+     "farmers": {
+      "value": 53.0,
+      "src": "F208"
+     },
+     "name": "Macolabo Island",
+     "psgc": 501608013
+    },
+    {
+     "sheetName": "MALACBANG",
+     "row": 209,
+     "farmers": {
+      "value": 174.0,
+      "src": "F209"
+     },
+     "name": "Malacbang",
+     "psgc": 501608014
+    },
+    {
+     "sheetName": "MALAGUIT",
+     "row": 210,
+     "farmers": {
+      "value": 121.0,
+      "src": "F210"
+     },
+     "name": "Malaguit",
+     "psgc": 501608015
+    },
+    {
+     "sheetName": "MAMPUNGO",
+     "row": 211,
+     "farmers": {
+      "value": 109.0,
+      "src": "F211"
+     },
+     "name": "Mampungo",
+     "psgc": 501608016
+    },
+    {
+     "sheetName": "MANGKASAY",
+     "row": 212,
+     "farmers": {
+      "value": 193.0,
+      "src": "F212"
+     },
+     "name": "Mangkasay",
+     "psgc": 501608017
+    },
+    {
+     "sheetName": "MAYBATO",
+     "row": 213,
+     "farmers": {
+      "value": 97.0,
+      "src": "F213"
+     },
+     "name": "Maybato",
+     "psgc": 501608018
+    },
+    {
+     "sheetName": "PALANAS",
+     "row": 214,
+     "farmers": {
+      "value": 117.0,
+      "src": "F214"
+     },
+     "name": "Palanas",
+     "psgc": 501608019
+    },
+    {
+     "sheetName": "PINAGBIRAYAN MALAKI",
+     "row": 215,
+     "farmers": {
+      "value": 147.0,
+      "src": "F215"
+     },
+     "name": "Pinagbirayan Malaki",
+     "psgc": 501608020
+    },
+    {
+     "sheetName": "PINAGBIRAYAN MUNTI",
+     "row": 216,
+     "farmers": {
+      "value": 121.0,
+      "src": "F216"
+     },
+     "name": "Pinagbirayan Munti",
+     "psgc": 501608021
+    },
+    {
+     "sheetName": "POBLACION NORTE",
+     "row": 217,
+     "farmers": {
+      "value": 101.0,
+      "src": "F217"
+     },
+     "name": "Poblacion Norte",
+     "psgc": 501608022
+    },
+    {
+     "sheetName": "POBLACION SUR",
+     "row": 218,
+     "farmers": {
+      "value": 44.0,
+      "src": "F218"
+     },
+     "name": "Poblacion Sur",
+     "psgc": 501608023
+    },
+    {
+     "sheetName": "TABAS",
+     "row": 219,
+     "farmers": {
+      "value": 226.0,
+      "src": "F219"
+     },
+     "name": "Tabas",
+     "psgc": 501608024
+    },
+    {
+     "sheetName": "TALUSAN",
+     "row": 220,
+     "farmers": {
+      "value": 39.0,
+      "src": "F220"
+     },
+     "name": "Talusan",
+     "psgc": 501608025
+    },
+    {
+     "sheetName": "TAWIG",
+     "row": 221,
+     "farmers": {
+      "value": 156.0,
+      "src": "F221"
+     },
+     "name": "Tawig",
+     "psgc": 501608026
+    },
+    {
+     "sheetName": "TUGOS",
+     "row": 222,
+     "farmers": {
+      "value": 74.0,
+      "src": "F222"
+     },
+     "name": "Tugos",
+     "psgc": 501608027
+    }
+   ],
+   "metrics": {
+    "farmers": 3775.0,
+    "individuals": 0.0,
+    "families": 0.0,
+    "cases": null,
+    "value": null,
+    "area": null,
+    "needs": 3,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "santa-elena",
+   "name": "Santa Elena",
+   "psgc": 501610000,
+   "declaration": {
+    "value": "S.P. Resolution No. 803-2026",
+    "src": "B223"
+   },
+   "individuals": {
+    "value": 4926.0,
+    "src": "E223:E241",
+    "note": "Sum of barangay rows"
+   },
+   "farmers": {
+    "value": 4926.0,
+    "src": "F223:F241",
+    "note": "Sum of barangay rows"
+   },
+   "water": {
+    "value": "Critical",
+    "src": "N223"
+   },
+   "needs": [
+    {
+     "item": "2 units of water tanker truck 4k L",
+     "section": null,
+     "src": "V223",
+     "themes": [
+      "water",
+      "logistics"
+     ]
+    }
+   ],
+   "barangays": [
+    {
+     "sheetName": "Basiad",
+     "row": 223,
+     "individuals": {
+      "value": 410.0,
+      "src": "E223"
+     },
+     "farmers": {
+      "value": 410.0,
+      "src": "F223"
+     },
+     "name": "Basiad",
+     "psgc": 501610001
+    },
+    {
+     "sheetName": "Bulala",
+     "row": 224,
+     "individuals": {
+      "value": 83.0,
+      "src": "E224"
+     },
+     "farmers": {
+      "value": 83.0,
+      "src": "F224"
+     },
+     "name": "Bulala",
+     "psgc": 501610002
+    },
+    {
+     "sheetName": "Don Tomas",
+     "row": 225,
+     "individuals": {
+      "value": 310.0,
+      "src": "E225"
+     },
+     "farmers": {
+      "value": 310.0,
+      "src": "F225"
+     },
+     "name": "Don Tomas",
+     "psgc": 501610011
+    },
+    {
+     "sheetName": "Guitol",
+     "row": 226,
+     "individuals": {
+      "value": 141.0,
+      "src": "E226"
+     },
+     "farmers": {
+      "value": 141.0,
+      "src": "F226"
+     },
+     "name": "Guitol",
+     "psgc": 501610012
+    },
+    {
+     "sheetName": "Kabuluan",
+     "row": 227,
+     "individuals": {
+      "value": 170.0,
+      "src": "E227"
+     },
+     "farmers": {
+      "value": 170.0,
+      "src": "F227"
+     },
+     "name": "Kabuluan",
+     "psgc": 501610013
+    },
+    {
+     "sheetName": "Kagtalaba",
+     "row": 228,
+     "individuals": {
+      "value": 368.0,
+      "src": "E228"
+     },
+     "farmers": {
+      "value": 368.0,
+      "src": "F228"
+     },
+     "name": "Kagtalaba",
+     "psgc": 501610014
+    },
+    {
+     "sheetName": "Maulawin",
+     "row": 229,
+     "individuals": {
+      "value": 501.0,
+      "src": "E229"
+     },
+     "farmers": {
+      "value": 501.0,
+      "src": "F229"
+     },
+     "name": "Maulawin",
+     "psgc": 501610015
+    },
+    {
+     "sheetName": "Patag Ibaba",
+     "row": 230,
+     "individuals": {
+      "value": 162.0,
+      "src": "E230"
+     },
+     "farmers": {
+      "value": 162.0,
+      "src": "F230"
+     },
+     "name": "Patag Ibaba",
+     "psgc": 501610016
+    },
+    {
+     "sheetName": "Patag Ilaya",
+     "row": 231,
+     "individuals": {
+      "value": 113.0,
+      "src": "E231"
+     },
+     "farmers": {
+      "value": 113.0,
+      "src": "F231"
+     },
+     "name": "Patag Iraya",
+     "psgc": 501610017
+    },
+    {
+     "sheetName": "Plaridel",
+     "row": 232,
+     "individuals": {
+      "value": 280.0,
+      "src": "E232"
+     },
+     "farmers": {
+      "value": 280.0,
+      "src": "F232"
+     },
+     "name": "Plaridel",
+     "psgc": 501610018
+    },
+    {
+     "sheetName": "Pulongguit-guit",
+     "row": 233,
+     "individuals": {
+      "value": 320.0,
+      "src": "E233"
+     },
+     "farmers": {
+      "value": 320.0,
+      "src": "F233"
+     },
+     "name": "Polungguitguit",
+     "psgc": 501610003
+    },
+    {
+     "sheetName": "Rizal",
+     "row": 234,
+     "individuals": {
+      "value": 156.0,
+      "src": "E234"
+     },
+     "farmers": {
+      "value": 156.0,
+      "src": "F234"
+     },
+     "name": "Rizal",
+     "psgc": 501610004
+    },
+    {
+     "sheetName": "Salvacion",
+     "row": 235,
+     "individuals": {
+      "value": 195.0,
+      "src": "E235"
+     },
+     "farmers": {
+      "value": 195.0,
+      "src": "F235"
+     },
+     "name": "Salvacion",
+     "psgc": 501610005
+    },
+    {
+     "sheetName": "San Lorenzo",
+     "row": 236,
+     "individuals": {
+      "value": 892.0,
+      "src": "E236"
+     },
+     "farmers": {
+      "value": 892.0,
+      "src": "F236"
+     },
+     "name": "San Lorenzo",
+     "psgc": 501610006
+    },
+    {
+     "sheetName": "San Pedro",
+     "row": 237,
+     "individuals": {
+      "value": 161.0,
+      "src": "E237"
+     },
+     "farmers": {
+      "value": 161.0,
+      "src": "F237"
+     },
+     "name": "San Pedro",
+     "psgc": 501610007
+    },
+    {
+     "sheetName": "San Vicente",
+     "row": 238,
+     "individuals": {
+      "value": 117.0,
+      "src": "E238"
+     },
+     "farmers": {
+      "value": 117.0,
+      "src": "F238"
+     },
+     "name": "San Vicente",
+     "psgc": 501610008
+    },
+    {
+     "sheetName": "Santa Elena",
+     "row": 239,
+     "individuals": {
+      "value": 387.0,
+      "src": "E239"
+     },
+     "farmers": {
+      "value": 387.0,
+      "src": "F239"
+     },
+     "name": "Santa Elena",
+     "psgc": 501610009
+    },
+    {
+     "sheetName": "Tabugon",
+     "row": 240,
+     "individuals": {
+      "value": 85.0,
+      "src": "E240"
+     },
+     "farmers": {
+      "value": 85.0,
+      "src": "F240"
+     },
+     "name": "Tabugon",
+     "psgc": 501610019
+    },
+    {
+     "sheetName": "Villa San Isidro",
+     "row": 241,
+     "individuals": {
+      "value": 75.0,
+      "src": "E241"
+     },
+     "farmers": {
+      "value": 75.0,
+      "src": "F241"
+     },
+     "name": "Villa San Isidro",
+     "psgc": 501610010
+    }
+   ],
+   "metrics": {
+    "farmers": 4926.0,
+    "individuals": 4926.0,
+    "families": null,
+    "cases": null,
+    "value": null,
+    "area": null,
+    "needs": 1,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "san-lorenzo-ruiz",
+   "name": "San Lorenzo Ruiz",
+   "psgc": 501604000,
+   "declaration": {
+    "value": "Sb Resolutions 177 S 2026",
+    "src": "B243"
+   },
+   "families": {
+    "value": 3746.0,
+    "src": "D243",
+    "note": "Reported as “3,746 HH” (households)"
+   },
+   "individuals": {
+    "value": 14941.0,
+    "src": "E243"
+   },
+   "farmers": {
+    "value": 469.0,
+    "src": "F243:F254",
+    "note": "Sum of barangay rows"
+   },
+   "area": {
+    "value": 49.5,
+    "src": "I253"
+   },
+   "value": {
+    "value": 3680000.0,
+    "src": "K253",
+    "note": "Reported as “3.68 M”"
+   },
+   "water": {
+    "value": "Critical",
+    "src": "N253"
+   },
+   "actions": [
+    {
+     "value": "declaration of state of calamity",
+     "src": "O253"
+    },
+    {
+     "value": "Information dessimination and advisories regarding El Nino",
+     "src": "O253"
+    },
+    {
+     "value": "continues to monitor the availability of water resources and the possible escalation of the water crisis",
+     "src": "O253"
+    }
+   ],
+   "issues": {
+    "water": {
+     "value": "Monitoring water supply and identify areas experiencing reduced or limited water availability",
+     "src": "Q253"
+    }
+   },
+   "needs": [
+    {
+     "item": "Water tanker",
+     "section": null,
+     "src": "V253",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Solar-powered water supply system",
+     "section": null,
+     "src": "V253",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "100 units of jetmatic water pumps",
+     "section": null,
+     "src": "V253",
+     "themes": [
+      "water"
+     ]
+    }
+   ],
+   "notes": [
+    "Municipal-level facts (area, value loss, water status, needs) are typed on the San Isidro row (253); they are treated as municipal."
+   ],
+   "barangays": [
+    {
+     "sheetName": "Daculangbolo",
+     "row": 243,
+     "farmers": {
+      "value": 25.0,
+      "src": "F243"
+     },
+     "name": "Daculang Bolo",
+     "psgc": 501604001
+    },
+    {
+     "sheetName": "Dagotdotan",
+     "row": 244,
+     "farmers": {
+      "value": 26.0,
+      "src": "F244"
+     },
+     "name": "Dagotdotan",
+     "psgc": 501604002
+    },
+    {
+     "sheetName": "Langga",
+     "row": 245,
+     "farmers": {
+      "value": 9.0,
+      "src": "F245"
+     },
+     "name": "Langga",
+     "psgc": 501604003
+    },
+    {
+     "sheetName": "Laniton",
+     "row": 246,
+     "farmers": {
+      "value": 39.0,
+      "src": "F246"
+     },
+     "name": "Laniton",
+     "psgc": 501604004
+    },
+    {
+     "sheetName": "Maisog",
+     "row": 247,
+     "farmers": {
+      "value": 16.0,
+      "src": "F247"
+     },
+     "name": "Maisog",
+     "psgc": 501604005
+    },
+    {
+     "sheetName": "Mampurog",
+     "row": 248,
+     "farmers": {
+      "value": 16.0,
+      "src": "F248"
+     },
+     "name": "Mampurog",
+     "psgc": 501604006
+    },
+    {
+     "sheetName": "Manlimonsito",
+     "row": 249,
+     "farmers": {
+      "value": 122.0,
+      "src": "F249"
+     },
+     "name": "Manlimonsito",
+     "psgc": 501604007
+    },
+    {
+     "sheetName": "Matacong",
+     "row": 250,
+     "farmers": {
+      "value": 35.0,
+      "src": "F250"
+     },
+     "name": "Matacong",
+     "psgc": 501604008
+    },
+    {
+     "sheetName": "Salvacion",
+     "row": 251,
+     "farmers": {
+      "value": 55.0,
+      "src": "F251"
+     },
+     "name": "Salvacion",
+     "psgc": 501604009
+    },
+    {
+     "sheetName": "San Antonio",
+     "row": 252,
+     "farmers": {
+      "value": 47.0,
+      "src": "F252"
+     },
+     "name": "San Antonio",
+     "psgc": 501604010
+    },
+    {
+     "sheetName": "San Isidro",
+     "row": 253,
+     "farmers": {
+      "value": 36.0,
+      "src": "F253"
+     },
+     "name": "San Isidro",
+     "psgc": 501604011
+    },
+    {
+     "sheetName": "San Ramon",
+     "row": 254,
+     "farmers": {
+      "value": 43.0,
+      "src": "F254"
+     },
+     "name": "San Ramon",
+     "psgc": 501604012
+    }
+   ],
+   "metrics": {
+    "farmers": 469.0,
+    "individuals": 14941.0,
+    "families": 3746.0,
+    "cases": null,
+    "value": 3680000.0,
+    "area": 49.5,
+    "needs": 3,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "san-vicente",
+   "name": "San Vicente",
+   "psgc": 501609000,
+   "declaration": {
+    "value": "SB Reso No. 263 s. 2026",
+    "src": "B256"
+   },
+   "families": {
+    "value": 4598.0,
+    "src": "D256:D264",
+    "note": "Sum of barangay rows"
+   },
+   "individuals": {
+    "value": 15358.0,
+    "src": "E256:E264",
+    "note": "Sum of barangay rows"
+   },
+   "farmers": {
+    "value": 568.0,
+    "src": "F256:F264",
+    "note": "Sum of barangay rows"
+   },
+   "water": {
+    "value": "Critical",
+    "src": "N264"
+   },
+   "actions": [
+    {
+     "value": "Declaring the Municipality of San Vicente under state of calamity, enabling the immediate use of the LDRRMF and other emergency measures necessary to address the water crisis.",
+     "src": "O264"
+    }
+   ],
+   "issues": {
+    "water": {
+     "value": "Insufficient water supply for household and agriculture consumption.",
+     "src": "Q264"
+    }
+   },
+   "needs": [
+    {
+     "item": "1 unit water tanker truck 10 cubic meter capacity",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "water",
+      "logistics"
+     ]
+    },
+    {
+     "item": "3 sets automatic solar submercible water pumps 3HP",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "5 sets solar-powered mini-irrigator water pumps",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "water",
+      "agri"
+     ]
+    },
+    {
+     "item": "1 unit firetruck",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "logistics"
+     ]
+    },
+    {
+     "item": "Family Hygiene kits",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "health"
+     ]
+    },
+    {
+     "item": "F/NFIs",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "logistics"
+     ]
+    },
+    {
+     "item": "Health and Emergency Equipment",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "health",
+      "logistics"
+     ]
+    },
+    {
+     "item": "Water Drums and Pail with Lid",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Provision of livestock as alternative source of income for affected farmers",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "agri",
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Construction of diversion dam at Mananap River with line canal",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Fishpond construction",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "fish"
+     ]
+    },
+    {
+     "item": "Site Development and Management",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "other"
+     ]
+    },
+    {
+     "item": "Agricultural Input Assistance to farmers",
+     "section": null,
+     "src": "V264",
+     "themes": [
+      "agri",
+      "livelihood"
+     ]
+    }
+   ],
+   "barangays": [
+    {
+     "sheetName": "Asdum",
+     "row": 256,
+     "families": {
+      "value": 261.0,
+      "src": "D256"
+     },
+     "individuals": {
+      "value": 917.0,
+      "src": "E256"
+     },
+     "farmers": {
+      "value": 60.0,
+      "src": "F256"
+     },
+     "name": "Asdum",
+     "psgc": 501609001
+    },
+    {
+     "sheetName": "Cabanbanan",
+     "row": 257,
+     "families": {
+      "value": 534.0,
+      "src": "D257"
+     },
+     "individuals": {
+      "value": 2136.0,
+      "src": "E257"
+     },
+     "farmers": {
+      "value": 47.0,
+      "src": "F257"
+     },
+     "name": "Cabanbanan",
+     "psgc": 501609002
+    },
+    {
+     "sheetName": "Calabagas",
+     "row": 258,
+     "families": {
+      "value": 457.0,
+      "src": "D258"
+     },
+     "individuals": {
+      "value": 1571.0,
+      "src": "E258"
+     },
+     "farmers": {
+      "value": 66.0,
+      "src": "F258"
+     },
+     "name": "Calabagas",
+     "psgc": 501609003
+    },
+    {
+     "sheetName": "Fabrica",
+     "row": 259,
+     "families": {
+      "value": 513.0,
+      "src": "D259"
+     },
+     "individuals": {
+      "value": 1639.0,
+      "src": "E259"
+     },
+     "farmers": {
+      "value": 82.0,
+      "src": "F259"
+     },
+     "name": "Fabrica",
+     "psgc": 501609004
+    },
+    {
+     "sheetName": "Iraya Sur",
+     "row": 260,
+     "families": {
+      "value": 227.0,
+      "src": "D260"
+     },
+     "individuals": {
+      "value": 981.0,
+      "src": "E260"
+     },
+     "farmers": {
+      "value": 28.0,
+      "src": "F260"
+     },
+     "name": "Iraya Sur",
+     "psgc": 501609005
+    },
+    {
+     "sheetName": "Kanluran",
+     "row": 261,
+     "families": {
+      "value": 456.0,
+      "src": "D261"
+     },
+     "individuals": {
+      "value": 1468.0,
+      "src": "E261"
+     },
+     "farmers": {
+      "value": 53.0,
+      "src": "F261"
+     },
+     "name": "Poblacion District II",
+     "psgc": 501609008
+    },
+    {
+     "sheetName": "Man-ogob",
+     "row": 262,
+     "families": {
+      "value": 1126.0,
+      "src": "D262"
+     },
+     "individuals": {
+      "value": 3378.0,
+      "src": "E262"
+     },
+     "farmers": {
+      "value": 104.0,
+      "src": "F262"
+     },
+     "name": "Man-Ogob",
+     "psgc": 501609006
+    },
+    {
+     "sheetName": "San Jose",
+     "row": 263,
+     "families": {
+      "value": 793.0,
+      "src": "D263"
+     },
+     "individuals": {
+      "value": 2275.0,
+      "src": "E263"
+     },
+     "farmers": {
+      "value": 99.0,
+      "src": "F263"
+     },
+     "name": "San Jose",
+     "psgc": 501609009
+    },
+    {
+     "sheetName": "Silangan",
+     "row": 264,
+     "families": {
+      "value": 231.0,
+      "src": "D264"
+     },
+     "individuals": {
+      "value": 993.0,
+      "src": "E264"
+     },
+     "farmers": {
+      "value": 29.0,
+      "src": "F264"
+     },
+     "name": "Poblacion District I",
+     "psgc": 501609007
+    }
+   ],
+   "metrics": {
+    "farmers": 568.0,
+    "individuals": 15358.0,
+    "families": 4598.0,
+    "cases": null,
+    "value": null,
+    "area": null,
+    "needs": 13,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "talisay",
+   "name": "Talisay",
+   "psgc": 501611000,
+   "declaration": {
+    "value": "S.P. Resolution No. 803-2026",
+    "src": "B265"
+   },
+   "farmers": {
+    "value": 762.0,
+    "src": "F279",
+    "note": "Typed on the Santo Niño row together with municipal-level water status and needs; shown as the municipal total"
+   },
+   "volume": {
+    "value": "429.47 MT",
+    "src": "J265"
+   },
+   "water": {
+    "value": "Critical",
+    "src": "N279"
+   },
+   "needs": [
+    {
+     "item": "Additional potable water containers",
+     "section": null,
+     "src": "V265",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Water storage tanks",
+     "section": null,
+     "src": "V265",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Adequate supply of potable drinking water",
+     "section": null,
+     "src": "V265",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Fuel allocation for possible water delivery operations",
+     "section": null,
+     "src": "V265",
+     "themes": [
+      "water",
+      "logistics"
+     ]
+    },
+    {
+     "item": "Continued agricultural monitoring",
+     "section": null,
+     "src": "V265",
+     "themes": [
+      "agri"
+     ]
+    },
+    {
+     "item": "Health monitoring resources",
+     "section": null,
+     "src": "V265",
+     "themes": [
+      "health"
+     ]
+    },
+    {
+     "item": "Additional water delivery capability, if necessary",
+     "section": null,
+     "src": "V265",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Additional resources should the situation escalate",
+     "section": null,
+     "src": "V265",
+     "themes": [
+      "other"
+     ]
+    }
+   ],
+   "notes": [
+    "No barangay-level figures are reported for Talisay."
+   ],
+   "barangays": [
+    {
+     "sheetName": "Binanuaan",
+     "row": 265,
+     "name": "Binanuaan",
+     "psgc": 501611001
+    },
+    {
+     "sheetName": "Caawigan",
+     "row": 266,
+     "name": "Caawigan",
+     "psgc": 501611002
+    },
+    {
+     "sheetName": "Cahabaan",
+     "row": 267,
+     "name": "Cahabaan",
+     "psgc": 501611003
+    },
+    {
+     "sheetName": "Calintaan",
+     "row": 268,
+     "name": "Calintaan",
+     "psgc": 501611004
+    },
+    {
+     "sheetName": "Del Carmen",
+     "row": 269,
+     "name": "Del Carmen",
+     "psgc": 501611005
+    },
+    {
+     "sheetName": "Gabon",
+     "row": 270,
+     "name": "Gabon",
+     "psgc": 501611006
+    },
+    {
+     "sheetName": "Itomang",
+     "row": 271,
+     "name": "Itomang",
+     "psgc": 501611007
+    },
+    {
+     "sheetName": "Poblacion",
+     "row": 272,
+     "name": "Poblacion",
+     "psgc": 501611008
+    },
+    {
+     "sheetName": "San Francisco",
+     "row": 273,
+     "name": "San Francisco",
+     "psgc": 501611009
+    },
+    {
+     "sheetName": "San Isidro",
+     "row": 274,
+     "name": "San Isidro",
+     "psgc": 501611010
+    },
+    {
+     "sheetName": "San Jose",
+     "row": 275,
+     "name": "San Jose",
+     "psgc": 501611011
+    },
+    {
+     "sheetName": "San Nicolas",
+     "row": 276,
+     "name": "San Nicolas",
+     "psgc": 501611012
+    },
+    {
+     "sheetName": "Santa Cruz",
+     "row": 277,
+     "name": "Santa Cruz",
+     "psgc": 501611013
+    },
+    {
+     "sheetName": "Santa Elena",
+     "row": 278,
+     "name": "Santa Elena",
+     "psgc": 501611014
+    },
+    {
+     "sheetName": "Santo Nino",
+     "row": 279,
+     "name": "Santo Niño",
+     "psgc": 501611015
+    }
+   ],
+   "metrics": {
+    "farmers": 762.0,
+    "individuals": null,
+    "families": null,
+    "cases": null,
+    "value": null,
+    "area": null,
+    "needs": 8,
+    "needsAmount": null
+   }
+  },
+  {
+   "id": "vinzons",
+   "name": "Vinzons",
+   "psgc": 501612000,
+   "declaration": {
+    "value": "S.P. Resolution No. 803-2026",
+    "src": "B280"
+   },
+   "farmers": {
+    "value": 4829.0,
+    "src": "F280"
+   },
+   "water": {
+    "value": "Critical",
+    "src": "N280"
+   },
+   "actions": [
+    {
+     "value": "The LGU is coordinating with relevant national government agencies and barangays to: Validate and consolidate data on affected families and livelihood activities; Conduct monitoring and assessment of affected agricultural and livelihood areas; identify households requiring immediate livelihood assistance; Coordinate with DA, DSWD, OCD, DOLE, DTI and other agencies concerned; Identify possible local livelihood and income support interventions; Strengthen information dissemination on water conservation and EL Nino preparedness; Continuously monitor the situation and update the list of affected families.",
+     "src": "O280"
+    }
+   ],
+   "issues": {
+    "water": {
+     "value": "Insufficient water supply for household and agriculture",
+     "src": "Q280"
+    }
+   },
+   "needs": [
+    {
+     "item": "Rainwater Harvesting Facility",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Installation of rainwater collection and storage facilities",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Provision of water tankers, water containers and other water delivery equipment for possible water rationing in affected communities",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "water",
+      "logistics"
+     ]
+    },
+    {
+     "item": "Provision of Water Pumps",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Repair and Rehabilitation of Existing Water Pumps",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Establishment of farm ponds, water catchments and other appropriate water-storage facilities",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "water",
+      "agri"
+     ]
+    },
+    {
+     "item": "Assistance to Farmers",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "agri",
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Alternative Livelihood for Affected Fisherfolks",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "fish",
+      "livelihood"
+     ]
+    },
+    {
+     "item": "Provision of Drinking Water Containers",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "water"
+     ]
+    },
+    {
+     "item": "Fuel Assistance",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "livelihood",
+      "logistics"
+     ]
+    },
+    {
+     "item": "Farm Inputs",
+     "section": null,
+     "src": "V280",
+     "themes": [
+      "agri"
+     ]
+    }
+   ],
+   "barangays": [
+    {
+     "sheetName": "Aguit-it",
+     "row": 281,
+     "farmers": {
+      "value": 510.0,
+      "src": "F281"
+     },
+     "name": "Aguit-It",
+     "psgc": 501612001
+    },
+    {
+     "sheetName": "Banocboc",
+     "row": 282,
+     "farmers": {
+      "value": 20.0,
+      "src": "F282"
+     },
+     "name": "Banocboc",
+     "psgc": 501612002
+    },
+    {
+     "sheetName": "Barangay I",
+     "row": 283,
+     "farmers": {
+      "value": 70.0,
+      "src": "F283"
+     },
+     "name": "Barangay I",
+     "psgc": 501612014
+    },
+    {
+     "sheetName": "Barangay II",
+     "row": 284,
+     "farmers": {
+      "value": 71.0,
+      "src": "F284"
+     },
+     "name": "Barangay II",
+     "psgc": 501612015
+    },
+    {
+     "sheetName": "Barangay III",
+     "row": 285,
+     "farmers": {
+      "value": 122.0,
+      "src": "F285"
+     },
+     "name": "Barangay III",
+     "psgc": 501612016
+    },
+    {
+     "sheetName": "Cagbalogo",
+     "row": 286,
+     "farmers": {
+      "value": 270.0,
+      "src": "F286"
+     },
+     "name": "Cagbalogo",
+     "psgc": 501612004
+    },
+    {
+     "sheetName": "Calangcawan Norte",
+     "row": 287,
+     "farmers": {
+      "value": 225.0,
+      "src": "F287"
+     },
+     "name": "Calangcawan Norte",
+     "psgc": 501612005
+    },
+    {
+     "sheetName": "Calangcawan Sur",
+     "row": 288,
+     "farmers": {
+      "value": 420.0,
+      "src": "F288"
+     },
+     "name": "Calangcawan Sur",
+     "psgc": 501612006
+    },
+    {
+     "sheetName": "Guinacutan",
+     "row": 289,
+     "farmers": {
+      "value": 454.0,
+      "src": "F289"
+     },
+     "name": "Guinacutan",
+     "psgc": 501612007
+    },
+    {
+     "sheetName": "Mangcawayan Island",
+     "row": 290,
+     "farmers": {
+      "value": 20.0,
+      "src": "F290"
+     },
+     "name": "Mangcawayan",
+     "psgc": 501612009
+    },
+    {
+     "sheetName": "Mangcayo",
+     "row": 291,
+     "farmers": {
+      "value": 462.0,
+      "src": "F291"
+     },
+     "name": "Mangcayo",
+     "psgc": 501612008
+    },
+    {
+     "sheetName": "Manlucugan",
+     "row": 292,
+     "farmers": {
+      "value": 282.0,
+      "src": "F292"
+     },
+     "name": "Manlucugan",
+     "psgc": 501612010
+    },
+    {
+     "sheetName": "Matango",
+     "row": 293,
+     "farmers": {
+      "value": 305.0,
+      "src": "F293"
+     },
+     "name": "Matango",
+     "psgc": 501612011
+    },
+    {
+     "sheetName": "Napilihan",
+     "row": 294,
+     "farmers": {
+      "value": 530.0,
+      "src": "F294"
+     },
+     "name": "Napilihan",
+     "psgc": 501612012
+    },
+    {
+     "sheetName": "Pinagtigasan",
+     "row": 295,
+     "farmers": {
+      "value": 30.0,
+      "src": "F295"
+     },
+     "name": "Pinagtigasan",
+     "psgc": 501612013
+    },
+    {
+     "sheetName": "Sabang",
+     "row": 296,
+     "farmers": {
+      "value": 35.0,
+      "src": "F296"
+     },
+     "name": "Sabang",
+     "psgc": 501612017
+    },
+    {
+     "sheetName": "Sto. Domingo",
+     "row": 297,
+     "farmers": {
+      "value": 426.0,
+      "src": "F297"
+     },
+     "name": "Santo Domingo",
+     "psgc": 501612018
+    },
+    {
+     "sheetName": "Singi",
+     "row": 298,
+     "farmers": {
+      "value": 570.0,
+      "src": "F298"
+     },
+     "name": "Singi",
+     "psgc": 501612019
+    },
+    {
+     "sheetName": "Sula",
+     "row": 299,
+     "farmers": {
+      "value": 7.0,
+      "src": "F299"
+     },
+     "name": "Sula",
+     "psgc": 501612020
+    }
+   ],
+   "metrics": {
+    "farmers": 4829.0,
+    "individuals": null,
+    "families": null,
+    "cases": null,
+    "value": null,
+    "area": null,
+    "needs": 11,
+    "needsAmount": null
+   }
+  }
+ ]
+}

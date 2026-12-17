@@ -1,0 +1,14 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.9663,14.00865]},"properties":{"psgc":501601000,"name":"Basud"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.49405,14.26805]},"properties":{"psgc":501602000,"name":"Capalonga"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.94872,14.10625]},"properties":{"psgc":501603000,"name":"Daet"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.84434,14.01383]},"properties":{"psgc":501604000,"name":"San Lorenzo Ruiz"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.65674,14.25147]},"properties":{"psgc":501605000,"name":"Jose Panganiban"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.71996,14.12304]},"properties":{"psgc":501606000,"name":"Labo"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[123.04862,13.87949]},"properties":{"psgc":501607000,"name":"Mercedes"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.77336,14.25092]},"properties":{"psgc":501608000,"name":"Paracale"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.86293,14.07986]},"properties":{"psgc":501609000,"name":"San Vicente"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.3947,14.15361]},"properties":{"psgc":501610000,"name":"Santa Elena"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.92837,14.13955]},"properties":{"psgc":501611000,"name":"Talisay"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[122.88982,14.17599]},"properties":{"psgc":501612000,"name":"Vinzons"}}
+]}
