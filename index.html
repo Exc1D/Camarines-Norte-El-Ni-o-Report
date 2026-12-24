@@ -66,6 +66,8 @@
         <nav class="actions" aria-label="Tools">
           <button type="button" class="act" id="btn-search" aria-keyshortcuts="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>
           <button type="button" class="act" id="btn-table" aria-keyshortcuts="t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M3 15h18M9 5v14"/></svg><span>Table</span><kbd aria-hidden="true">T</kbd></button>
+          <button type="button" class="act" id="btn-compare" aria-keyshortcuts="c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h6v10M14 20V4h6v16M2 20h20"/></svg><span>Compare</span><kbd aria-hidden="true">C</kbd></button>
+          <button type="button" class="act act--help" id="btn-help" aria-keyshortcuts="?" aria-label="How to use this atlas">?</button>
           <button type="button" class="act act--ink" id="btn-story" aria-keyshortcuts="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg><span>Briefing</span></button>
         </nav>
       </header>
@@ -92,6 +94,15 @@
         <button type="button" class="mapscale__north" id="btn-north" aria-label="Turn the map north up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 7.5 19 12 15.5 16.5 19z"/><text x="12" y="2" text-anchor="middle">N</text></svg></button>
         <div class="mapscale__s" aria-hidden="true"><span class="mapscale__bar"></span><span class="mapscale__t"></span></div>
       </div>
+
+      <!-- Zoom, position and full map: the same moves as the wheel and the keyboard, one tap each -->
+      <div class="mapzoom" id="mapzoom" role="group" aria-label="Move the map">
+        <button type="button" id="btn-in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" id="btn-out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="btn-locate" aria-label="Find my barangay" title="Find my barangay (your position stays in this browser)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+        <button type="button" id="btn-full" aria-pressed="false" aria-label="Full map" aria-keyshortcuts="f" title="Full map (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      </div>
+      <p class="hint" id="hint" hidden><span><b>Click a municipality</b> to open it. Drag to move, right-drag to tilt.</span><button type="button" id="hint-x" aria-label="Dismiss this tip">×</button></p>
 
       <!-- The map (in tab order after its controls; the same figures are in the ranking, dossier and table) -->
       <div id="map" aria-label="Map of Camarines Norte. The same figures are in the ranking, the dossier and the data table." role="region"></div>
@@ -126,14 +137,14 @@
             <button type="button" class="act story__exit" id="story-exit">Back to the map</button>
           </div>
         </div>
-        <div class="story__progress" aria-hidden="true"><i id="story-bar"></i></div>
+        <div class="story__progress" id="story-progress" role="group" aria-label="Chapters"></div>
       </section>
 
       <!-- Search -->
       <div class="palette" id="palette" hidden>
         <div class="palette__box" role="dialog" aria-modal="true" aria-labelledby="palette-label">
-          <label class="sr-only" id="palette-label" for="palette-input">Find a municipality or barangay</label>
-          <input id="palette-input" type="search" placeholder="Find a municipality or barangay" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" />
+          <label class="sr-only" id="palette-label" for="palette-input">Search places, measures and the words of the sheet</label>
+          <input id="palette-input" type="search" placeholder="A place, a measure, or a word…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" />
           <ul id="palette-list" role="listbox" aria-label="Results"></ul>
           <div class="palette__hint"><span id="palette-count" role="status"></span><span><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> go <kbd>Esc</kbd> close</span></div>
         </div>
@@ -149,12 +160,59 @@
                 <button type="button" data-level="mun" aria-pressed="true">12 municipalities</button>
                 <button type="button" data-level="bgy" aria-pressed="false">All barangays</button>
               </div>
+              <input type="search" class="ledger__find" id="ledger-find" placeholder="Filter by name" aria-label="Filter rows by name" autocomplete="off" spellcheck="false" />
               <button type="button" class="act" id="dl-csv">Download CSV</button>
               <button type="button" class="act" id="dl-json">Download JSON</button>
               <button type="button" class="act act--ink" id="table-close">Close</button>
             </div>
           </div>
           <div class="modal__body" id="table-body"></div>
+        </div>
+      </div>
+
+      <!-- Side by side -->
+      <div class="modal" id="compare" hidden>
+        <div class="modal__box modal__box--cmp" role="dialog" aria-modal="true" aria-labelledby="compare-h">
+          <div class="modal__head">
+            <h2 id="compare-h">Side by <em>side</em></h2>
+            <div class="modal__tools">
+              <button type="button" class="act" id="compare-share">Copy link</button>
+              <button type="button" class="act act--ink" data-close>Close</button>
+            </div>
+          </div>
+          <div class="modal__body cmp" id="compare-body"></div>
+        </div>
+      </div>
+
+      <!-- How to use it -->
+      <div class="modal" id="help" hidden>
+        <div class="modal__box modal__box--help" role="dialog" aria-modal="true" aria-labelledby="help-h">
+          <div class="modal__head">
+            <h2 id="help-h">How to use <em>this atlas</em></h2>
+            <div class="modal__tools"><button type="button" class="act act--ink" id="help-close" data-close>Close</button></div>
+          </div>
+          <div class="modal__body help">
+            <ol class="help__steps">
+              <li><b>Pick a measure</b><span>The list on the left changes what the map shows. The small strip in each row is the twelve municipalities, west to east.</span></li>
+              <li><b>Open a place</b><span>Click it on the map, in the ranking or in the text. Its dossier opens; click a barangay to go one level down.</span></li>
+              <li><b>Isolate a class</b><span>Click any row or colour of the key to keep only those places. Click it again, or press Esc, for all of them.</span></li>
+              <li><b>Compare</b><span>Put two or three municipalities side by side on every measure.</span></li>
+              <li><b>Search anything</b><span>Places, measures, and the words of the sheet: try “pump”, “dengue” or “seeds”.</span></li>
+              <li><b>Check a figure</b><span>The underlined tags, such as <span class="cell cell--inline">K8</span>, name the sheet cell. A flag marks a figure that looks like a typing slip.</span></li>
+            </ol>
+            <dl class="help__keys">
+              <div><dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Change the measure</dd></div>
+              <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous or next in the ranking</dd></div>
+              <div><dt><kbd>/</kbd></dt><dd>Search</dd></div>
+              <div><dt><kbd>C</kbd></dt><dd>Compare</dd></div>
+              <div><dt><kbd>T</kbd></dt><dd>Table and downloads</dd></div>
+              <div><dt><kbd>P</kbd></dt><dd>Play the briefing</dd></div>
+              <div><dt><kbd>F</kbd></dt><dd>Full map</dd></div>
+              <div><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom</dd></div>
+              <div><dt><kbd>Esc</kbd></dt><dd>Back one step</dd></div>
+              <div><dt><kbd>?</kbd></dt><dd>This page</dd></div>
+            </dl>
+          </div>
         </div>
       </div>
 

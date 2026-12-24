@@ -349,3 +349,39 @@ export function scaleFor(model, metric, sel, scope = "local") {
   const max = Math.max(...model.muns.map((m) => munValue(m, metric) ?? 0));
   return { level: "mun", max, cls: classes(max) };
 }
+
+// ------------------------------------------------------------------ isolating one class of the key
+// Every row of the key is a filter. A place falls in exactly one bucket: a water status, one of
+// the five classes ("0" to "4"), a reported zero or a blank ("na"). "flag" cuts across them: the
+// figures the data checks question. The map, the ranking and the key all ask this one function.
+export function inBucket(only, sc, metric, place) {
+  if (only == null) return true;
+  if (only === "flag") return !!flagsFor(place, metric).length;
+  return bucketOf(sc, metric, place) === only;
+}
+export function bucketOf(sc, metric, place) {
+  if (sc.categorical) return place.waterKey === "none" ? "na" : place.waterKey;
+  const v = place.metrics ? munValue(place, metric) : bgyValue(place, metric);
+  return v == null ? "na" : v === 0 ? "zero" : String(sc.cls.index(v));
+}
+/** Every place on show, split by whether the isolated bucket holds it. */
+export function placesIn(model, metric, sel, scope, only) {
+  const sc = scaleFor(model, metric, sel, scope);
+  const pool = sc.level === "bgy" ? sel.barangays : model.muns;
+  return { sc, pool, hits: pool.filter((p) => inBucket(only, sc, metric, p)) };
+}
+
+// the ranking's order, shared by the strip, the lists, the arrows and the previous/next buttons:
+// largest first, blanks last, ties by name
+export const ranked = (model, metric) =>
+  [...model.muns].sort((a, z) => (munValue(z, metric) ?? -1) - (munValue(a, metric) ?? -1) || a.name.localeCompare(z.name));
+
+/** The barangay (and municipality) polygon a position falls in; answered here, in the browser. */
+export function placeAt(model, [x, y]) {
+  const inRing = (r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+  const inGeom = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).some((p) => inRing(p[0]) && !p.slice(1).some(inRing));
+  const b = model.bgy.features.find((f) => inGeom(f.geometry));
+  const m = b ? null : model.mun.features.find((f) => inGeom(f.geometry));
+  const mun = model.byPsgc.get(b ? b.properties.mun : m?.properties.psgc) ?? null;
+  return { mun, bgy: b ? model.bgyByPsgc.get(b.properties.psgc) ?? null : null, name: b?.properties.name ?? null };
+}

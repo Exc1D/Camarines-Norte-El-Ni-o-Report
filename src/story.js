@@ -1,6 +1,7 @@
 import { fmt, esc, WATER, flagsFor, sic } from "./data.js";
 
 const $ = (s) => document.querySelector(s);
+const plain = (h) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const CHAPTER_MS = 9000;
 
 export function buildChapters(model) {
@@ -79,10 +80,14 @@ export function createStory(model, app) {
   const chapters = buildChapters(model);
   const el = $("#story");
   const prevBtn = $("#story-prev");
+  // the progress line is also the way around: one segment per chapter, each a button
+  const prog = $("#story-progress");
+  prog.innerHTML = chapters.map((c, k) => `<button type="button" data-k="${k}" aria-label="Chapter ${k + 1}: ${esc(plain(c.title))}" title="${k + 1}. ${esc(plain(c.title))}"><i></i></button>`).join("");
+  const segs = [...prog.children];
+  prog.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) show(+b.dataset.k); });
   let i = 0, t0 = 0, paused = false, raf = null, elapsed = 0, saved = null;
 
   // every chapter has an address (#/briefing/3), so a chapter can be shared or reloaded
-  const plain = (h) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   function show(n) {
     i = Math.max(0, Math.min(chapters.length - 1, n));
     const c = chapters[i];
@@ -93,6 +98,7 @@ export function createStory(model, app) {
     $("#story-num").textContent = String(i + 1).padStart(2, "0");
     $("#story-title").innerHTML = c.title;
     $("#story-text").innerHTML = c.text;
+    segs.forEach((s, k) => { s.firstChild.style.width = k < i ? "100%" : "0"; if (k === i) s.setAttribute("aria-current", "step"); else s.removeAttribute("aria-current"); });
     prevBtn.disabled = i === 0;
     $("#story-next").setAttribute("aria-label", i === chapters.length - 1 ? "Finish the briefing" : "Next chapter");
     el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
@@ -110,7 +116,7 @@ export function createStory(model, app) {
   function loop(now) {
     if (!paused) {
       const p = (elapsed + now - t0) / CHAPTER_MS;
-      $("#story-bar").style.width = `${((i + Math.min(1, p)) / chapters.length) * 100}%`;
+      segs[i].firstChild.style.width = `${Math.min(1, p) * 100}%`;
       if (p >= 1) {
         if (i === chapters.length - 1) return stop();
         show(i + 1);

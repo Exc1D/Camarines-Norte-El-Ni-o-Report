@@ -12,7 +12,7 @@
 
 const SVGNS = "http://www.w3.org/2000/svg";
 
-export function createLabels(map, { obstacles }) {
+export function createLabels(map, { obstacles, avoid = () => [] }) {
   const root = map.getContainer();
   const layer = document.createElement("div");
   layer.className = "labels";
@@ -119,7 +119,8 @@ export function createLabels(map, { obstacles }) {
     // every data anchor is a small keep-out zone, so a label does not sit on someone else's mark
     // A mark's real footprint on screen (a 3D column's whole silhouette, a circle's disc) comes
     // from markBox() when the map provides it; otherwise a small square round the anchor.
-    const marks = [], geos = new Map();
+    // avoid(): boxes a label should step round without hiding what lies under them
+    const marks = avoid().map((r) => ({ id: null, ...r })), geos = new Map();
     for (const it of order) {
       if (it.kind !== "mun" && it.kind !== "bgy") continue;
       const geo = it.markBox?.() ?? null;

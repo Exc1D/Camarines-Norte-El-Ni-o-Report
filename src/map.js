@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // v6 resolves its worker next to the bundle by default; let Vite emit it as an asset instead.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 maplibregl.setWorkerUrl(new URL(workerUrl, import.meta.url).href);
-import { RAMP, NA_FILL, WATER, METRIC, munValue, bgyValue, scaleFor, flagsFor, esc, dataUrl, DEFAULT_METRIC, abbrev } from "./data.js";
+import { RAMP, NA_FILL, WATER, METRIC, munValue, bgyValue, scaleFor, flagsFor, esc, dataUrl, DEFAULT_METRIC, abbrev, inBucket } from "./data.js";
 import { createLabels } from "./labels.js";
 import { freePad, uiRects } from "./layout.js";
 
@@ -184,6 +184,7 @@ export function createMap(container, { provinceLines, flat = false }) {
     Object.assign(state, {
       metric: DEFAULT_METRIC,
       scope: "local",
+      only: null, // the class of the key being isolated, if any
       sel: null,
       selBgy: null,
       heights: new Map(),
@@ -229,6 +230,7 @@ export function createMap(container, { provinceLines, flat = false }) {
     const PROV_BGY_DISC = median([...bgyR.values()]) * 3.2;
     const bgyHeightRef = (m) => (state.scope === "province" ? PROV_BGY_H : bgyMaxH.get(m.psgc));
     const bgyDiscRef = (m) => (state.scope === "province" ? PROV_BGY_DISC : bgyR.get(m.psgc) * 3.2);
+    let here = null;
     const discR = new Map(); // current circle radius (m) per mark, for the label engine
 
     // -------------------------------------------------------------- heights (tweened)
@@ -277,17 +279,18 @@ export function createMap(container, { provinceLines, flat = false }) {
       const sc = scaleFor(model, mt, sel, state.scope);
       const showBgy = sc.level === "bgy";
       state.scaleInfo = sc;
+      const isIn = (p) => inBucket(state.only, sc, mt, p);
 
       // ground: neutral paper; water status as a flat categorical fill
       map.setPaintProperty("mun-ground", "fill-color", cat
-        ? ["match", ["get", "psgc"], ...muns.flatMap((m) => [m.psgc, sel && sel !== m ? mix(WATER[m.waterKey].color, GROUND_QUIET, 0.72) : WATER[m.waterKey].color]), GROUND]
+        ? ["match", ["get", "psgc"], ...muns.flatMap((m) => [m.psgc, sel && sel !== m ? mix(WATER[m.waterKey].color, GROUND_QUIET, 0.72) : !showBgy && !isIn(m) ? mix(WATER[m.waterKey].color, GROUND, 0.86) : WATER[m.waterKey].color]), GROUND]
         : sel ? ["case", ["==", ["get", "psgc"], sel.psgc], GROUND, GROUND_QUIET] : GROUND);
-      const naMun = muns.filter((m) => munValue(m, mt) == null && (!sel || sel === m) && !(showBgy && sel === m)).map((m) => m.psgc);
+      const naMun = muns.filter((m) => munValue(m, mt) == null && (!sel || sel === m) && !(showBgy && sel === m) && isIn(m)).map((m) => m.psgc);
       map.setFilter("mun-na", ["in", ["get", "psgc"], ["literal", naMun]]);
       map.setFilter("mun-sel", ["==", ["get", "psgc"], sel ? sel.psgc : -1]);
 
       // municipal columns and circles
-      const munFeatures = [], visibleMuns = [];
+      const munFeatures = [], visibleMuns = [], shownMuns = [];
       for (const m of muns) {
         const v = munValue(m, mt);
         const visible = !cat && v != null && (!sel || (sel === m && !showBgy));
@@ -295,6 +298,7 @@ export function createMap(container, { provinceLines, flat = false }) {
         map.setFeatureState({ source: "munCols", id: m.psgc }, { ci, sel: false });
         if (!visible) { jumpH("munCols", m.psgc, 0); continue; }
         visibleMuns.push(m.psgc);
+        if (isIn(m)) shownMuns.push(m.psgc);
         let h = v === 0 ? ZERO_H : Math.max(120, (v / sc.max) * MUN_MAX_H);
         if (!state.revealed) h = 120;
         setH("munCols", m.psgc, h, ripple ? rippleDelay(munPoint.get(m.psgc)) : 0, ripple ? 1500 : 900);
@@ -305,23 +309,26 @@ export function createMap(container, { provinceLines, flat = false }) {
       munFeatures.sort((a, b) => b.properties.v - a.properties.v);
       map.getSource("munDiscs").setData({ type: "FeatureCollection", features: munFeatures });
       // hidden columns leave the layer entirely: a zero-height prism would flicker on the ground
-      map.setFilter("mun-col", ["in", ["get", "psgc"], ["literal", visibleMuns]]);
+      // a class left out by the key keeps its inked footprint (or its ring): set aside, not gone
+      map.setFilter("mun-col", ["in", ["get", "psgc"], ["literal", shownMuns]]);
+      map.setFilter("mun-disc", ["in", ["get", "psgc"], ["literal", shownMuns]]);
       map.setFilter("mun-col-foot", ["in", ["get", "psgc"], ["literal", visibleMuns]]);
 
       // barangays of the open municipality
       const ids = sel ? bgyByMun.get(sel.psgc) ?? [] : [];
       const rows = new Map(sel ? sel.barangays.filter((b) => b.psgc).map((b) => [b.psgc, b]) : []);
-      const naB = [], bgyFeatures = [], showIds = [];
+      const naB = [], bgyFeatures = [], showIds = [], inIds = [];
       const fresh = showBgy && state.shownBgyFor !== sel.psgc;
       const maxH = sel ? bgyHeightRef(sel) : 0;
       ids.forEach((id, i) => {
         const b = rows.get(id);
         const v = b ? bgyValue(b, mt) : null;
-        if (showBgy && b && v == null) naB.push(id);
+        if (showBgy && b && v == null && isIn(b)) naB.push(id);
         if (!showBgy || cat || v == null) return;
         const ci = v === 0 ? -1 : sc.cls.index(v);
         map.setFeatureState({ source: "bgyCols", id }, { ci });
         showIds.push(id);
+        if (isIn(b)) inIds.push(id);
         const h = v === 0 ? ZERO_H * 0.6 : Math.max(40, (v / sc.max) * maxH);
         if (fresh) jumpH("bgyCols", id, 0);
         setH("bgyCols", id, h, fresh ? 80 + i * 14 : 0, 850);
@@ -331,14 +338,15 @@ export function createMap(container, { provinceLines, flat = false }) {
       });
       bgyFeatures.sort((a, b) => b.properties.v - a.properties.v);
       map.getSource("bgyDiscs").setData({ type: "FeatureCollection", features: bgyFeatures });
-      map.setFilter("bgy-col", ["in", ["get", "psgc"], ["literal", showIds]]);
+      map.setFilter("bgy-col", ["in", ["get", "psgc"], ["literal", inIds]]);
+      map.setFilter("bgy-disc", ["in", ["get", "psgc"], ["literal", inIds]]);
       map.setFilter("bgy-col-foot", ["in", ["get", "psgc"], ["literal", showIds]]);
       state.shownBgyFor = showBgy ? sel.psgc : null;
 
       // barangay ground: water status by barangay, hatch where the sheet is blank
       const inSel = ["==", ["get", "mun"], sel ? sel.psgc : -1];
       if (cat && showBgy) {
-        map.setPaintProperty("bgy-ground", "fill-color", ["match", ["get", "psgc"], ...[...rows.values()].filter((b) => b.waterKey !== "none").flatMap((b) => [b.psgc, WATER[b.waterKey].color]), "rgba(0,0,0,0)"]);
+        map.setPaintProperty("bgy-ground", "fill-color", ["match", ["get", "psgc"], ...[...rows.values()].filter((b) => b.waterKey !== "none").flatMap((b) => [b.psgc, isIn(b) ? WATER[b.waterKey].color : mix(WATER[b.waterKey].color, GROUND, 0.86)]), "rgba(0,0,0,0)"]);
       } else map.setPaintProperty("bgy-ground", "fill-color", "rgba(0,0,0,0)");
       map.setFilter("bgy-ground", inSel);
       map.setFilter("bgy-na", ["in", ["get", "psgc"], ["literal", naB]]);
@@ -364,7 +372,10 @@ export function createMap(container, { provinceLines, flat = false }) {
     }
 
     // -------------------------------------------------------------- labels
-    const labels = createLabels(map, { obstacles: uiRects });
+    const labels = createLabels(map, {
+      obstacles: uiRects,
+      avoid: () => { if (!here) return []; const p = map.project(here.getLngLat()); return [{ l: p.x - 46, r: p.x + 46, t: p.y - 12, b: p.y + 28 }]; },
+    });
 
     // -------------------------------------------------------------- offshore pointer
     // Framing the core leaves a municipality's far islands (Vinzons' Calaguas barangays, Paracale's
@@ -519,6 +530,7 @@ export function createMap(container, { provinceLines, flat = false }) {
           list.push({ id: `m${m.psgc}`, kind: "district", lngLat: munPoint.get(m.psgc), priority: 20, droppable: true, html: `<span class="lb__n">${esc(m.name)}</span>` });
           continue;
         }
+        if (!isSel && !inBucket(state.only, state.scaleInfo, state.metric, m)) continue; // set aside by the key
         const flagged = flagsFor(m, state.metric).length > 0;
         let val, cls = "", pri;
         if (cat) {
@@ -555,10 +567,10 @@ export function createMap(container, { provinceLines, flat = false }) {
         const ranked = sel.barangays
           .filter((b) => b.psgc && bgyPoint.has(b.psgc))
           .map((b) => ({ b, v: bgyValue(b, state.metric) }))
-          .filter((x) => x.v != null)
+          .filter((x) => x.v != null && inBucket(state.only, state.scaleInfo, state.metric, x.b))
           .sort((a, z) => z.v - a.v || a.b.name.localeCompare(z.b.name));
         const n = phone ? 5 : 9;
-        const chosen = cat ? ranked.filter((x) => x.b.waterKey === "critical").slice(0, n) : ranked.slice(0, n);
+        const chosen = cat && !state.only ? ranked.filter((x) => x.b.waterKey === "critical").slice(0, n) : ranked.slice(0, n);
         if (state.selBgy && !chosen.some((x) => x.b === state.selBgy) && bgyPoint.has(state.selBgy.psgc)) chosen.push({ b: state.selBgy, v: bgyValue(state.selBgy, state.metric) });
         // offshore barangays are few and far apart: they always carry a label, so the islands
         // explain themselves when the camera goes there
@@ -576,7 +588,7 @@ export function createMap(container, { provinceLines, flat = false }) {
         for (const p of PLACES) list.push({ id: `p${p.t}`, kind: "place", cls: `lb--${p.k}`, lngLat: p.c, priority: 1, droppable: true, minZoom: 7.4, html: esc(p.t) });
       }
       // margin notes: the facts a number alone does not say (overview, roomy screens only)
-      if (!sel && innerWidth > 1100 && !document.body.classList.contains("is-story")) {
+      if (!sel && !state.only && innerWidth > 1100 && !document.body.classList.contains("is-story")) {
         for (const n of model.notes ?? []) {
           const m = model.byId.get(n.mun);
           if (!m || (n.metrics && !n.metrics.includes(state.metric))) continue;
@@ -774,10 +786,23 @@ export function createMap(container, { provinceLines, flat = false }) {
       map,
       reveal,
       get state() { return state; },
-      setMetric(id) { state.metric = id; refresh(); },
-      setScope(scope) { state.scope = scope; refresh(); },
+      // a new measure, scale or place has other classes, so an isolated one is let go
+      setMetric(id) { state.metric = id; state.only = null; refresh(); },
+      setScope(scope) { state.scope = scope; state.only = null; refresh(); },
+      setOnly(k) { state.only = k; refresh(); },
+      zoomBy(d) { map.easeTo({ zoom: map.getZoom() + d, duration: 320 }); },
+      // the reader's own position, marked only after they ask for it
+      setHere(ll) {
+        if (!here) {
+          const el = Object.assign(document.createElement("div"), { className: "here" });
+          el.innerHTML = "<i></i><span>You are here</span>";
+          here = new maplibregl.Marker({ element: el, anchor: "center" });
+        }
+        here.setLngLat(ll).addTo(map);
+      },
       select(m, { fly = true } = {}) {
         state.selBgy = null;
+        state.only = null;
         state.sel = m;
         refresh();
         if (fly) m ? flyToMun(m) : flyOverview();

@@ -3,7 +3,7 @@
 // the same proportional circles in the same five classes, the same water-status fill, the same
 // labels (placed by the same engine) and the same clicks. Only the columns and the satellite and
 // relief layers are missing.
-import { RAMP, WATER, METRIC, NA_FILL, munValue, bgyValue, scaleFor, flagsFor, esc, DEFAULT_METRIC } from "./data.js";
+import { RAMP, WATER, METRIC, NA_FILL, munValue, bgyValue, scaleFor, flagsFor, esc, inBucket, DEFAULT_METRIC } from "./data.js";
 import { createLabels } from "./labels.js";
 import { freePad, uiRects } from "./layout.js";
 
@@ -31,7 +31,7 @@ function pathOf(geom) {
 }
 
 export function createFlatMap(container, model, { hover, click, view: onView }) {
-  const state = { metric: DEFAULT_METRIC, sel: null, selBgy: null, scope: "local", flat: true, view: null };
+  const state = { metric: DEFAULT_METRIC, sel: null, selBgy: null, scope: "local", only: null, flat: true, view: null };
   const svg = el("svg", { class: "flatmap", "aria-hidden": "true", preserveAspectRatio: "none" });
   container.appendChild(svg);
   const defs = el("defs", {}, svg);
@@ -122,7 +122,7 @@ export function createFlatMap(container, model, { hover, click, view: onView }) 
       if (cat) fill = WATER[m.waterKey].color;
       else if (v == null && !quiet && !(showBgy && sel === m)) fill = "url(#fm-hatch)";
       p.setAttribute("fill", fill);
-      p.style.opacity = cat && quiet ? 0.35 : 1;
+      p.style.opacity = (cat && quiet) || (!showBgy && !inBucket(state.only, sc, state.metric, m)) ? 0.3 : 1;
     }
     gBgy.replaceChildren();
     if (sel) {
@@ -133,6 +133,7 @@ export function createFlatMap(container, model, { hover, click, view: onView }) 
         const p = el("path", { d: pathOf(f.geometry), class: "fm-b" }, gBgy);
         p.dataset.psgc = f.properties.psgc;
         p.setAttribute("fill", showBgy && cat && b ? WATER[b.waterKey].color : showBgy && v == null ? "url(#fm-hatch)" : "#f7f2e8");
+        if (showBgy && b && !inBucket(state.only, sc, state.metric, b)) p.style.opacity = 0.3;
         if (b && state.selBgy === b) p.classList.add("is-sel");
       }
     }
@@ -151,13 +152,13 @@ export function createFlatMap(container, model, { hover, click, view: onView }) 
     if (showBgy) {
       for (const b of sel.barangays) {
         const v = bgyValue(b, state.metric);
-        if (v == null || !bgyPoint.has(b.psgc)) continue;
+        if (v == null || !bgyPoint.has(b.psgc) || !inBucket(state.only, sc, state.metric, b)) continue;
         items.push({ c: bgyPoint.get(b.psgc), v, r: v === 0 ? 2.5 : Math.max(3, Math.sqrt(v / sc.max) * MAX_R_BGY), sel: state.selBgy === b, id: b.psgc, bgy: true });
       }
     } else {
       for (const m of model.muns) {
         const v = munValue(m, state.metric);
-        if (v == null || (sel && sel !== m)) continue;
+        if (v == null || (sel && sel !== m) || !inBucket(state.only, sc, state.metric, m)) continue;
         items.push({ c: munPoint.get(m.psgc), v, r: v === 0 ? 3 : Math.max(4, Math.sqrt(v / sc.max) * MAX_R), id: m.psgc });
       }
     }
@@ -185,6 +186,7 @@ export function createFlatMap(container, model, { hover, click, view: onView }) 
       const v = munValue(m, state.metric), isSel = sel === m;
       if (sel && !isSel) { list.push({ id: `m${m.psgc}`, kind: "quiet", lngLat: munPoint.get(m.psgc), priority: 10, droppable: true, html: `<span class="lb__n">${esc(m.name)}</span>` }); continue; }
       if (isSel && showBgy) { list.push({ id: `m${m.psgc}`, kind: "district", lngLat: munPoint.get(m.psgc), priority: 20, droppable: true, html: `<span class="lb__n">${esc(m.name)}</span>` }); continue; }
+      if (!inBucket(state.only, sc, state.metric, m)) continue;
       const val = cat ? `<i class="lb__st lb__st--${m.waterKey}"></i>${esc(WATER[m.waterKey].label)}` : v == null ? "Not reported" : esc(mt.fmtShort(v));
       list.push({
         id: `m${m.psgc}`, kind: "mun", lngLat: munPoint.get(m.psgc), cls: cat ? `is-${m.waterKey}` : v == null ? "is-na" : "",
@@ -193,8 +195,8 @@ export function createFlatMap(container, model, { hover, click, view: onView }) 
       });
     }
     if (sel && showBgy) {
-      const ranked = sel.barangays.filter((b) => bgyPoint.has(b.psgc)).map((b) => ({ b, v: bgyValue(b, state.metric) })).filter((x) => x.v != null).sort((a, z) => z.v - a.v);
-      const chosen = (cat ? ranked.filter((x) => x.b.waterKey === "critical") : ranked).slice(0, innerWidth <= 760 ? 5 : 9);
+      const ranked = sel.barangays.filter((b) => bgyPoint.has(b.psgc)).map((b) => ({ b, v: bgyValue(b, state.metric) })).filter((x) => x.v != null && inBucket(state.only, sc, state.metric, x.b)).sort((a, z) => z.v - a.v);
+      const chosen = (cat && !state.only ? ranked.filter((x) => x.b.waterKey === "critical") : ranked).slice(0, innerWidth <= 760 ? 5 : 9);
       if (state.selBgy && !chosen.some((x) => x.b === state.selBgy) && bgyPoint.has(state.selBgy.psgc)) chosen.push({ b: state.selBgy, v: bgyValue(state.selBgy, state.metric) });
       for (const { b, v } of chosen) {
         const val = cat ? `<i class="lb__st lb__st--${b.waterKey}"></i>${esc(WATER[b.waterKey].label)}` : esc(mt.fmtShort(v));
@@ -233,9 +235,10 @@ export function createFlatMap(container, model, { hover, click, view: onView }) 
       // the sheets are on screen only once the page is ready: frame again for the space they leave
       return async () => { await new Promise((r) => setTimeout(r, 950)); moveTo(view(), { duration: 0 }); };
     },
-    setMetric(id) { state.metric = id; refresh(); },
-    setScope(s) { state.scope = s; refresh(); },
-    select(m) { state.sel = m; state.selBgy = null; refresh(); moveTo(m ? m.bbox : pb); },
+    setMetric(id) { state.metric = id; state.only = null; refresh(); },
+    setScope(s) { state.scope = s; state.only = null; refresh(); },
+    setOnly(k) { state.only = k; refresh(); },
+    select(m) { state.sel = m; state.only = null; state.selBgy = null; refresh(); moveTo(m ? m.bbox : pb); },
     selectBgy(b) { state.selBgy = b; refresh(); },
     hoverMun(m) { hovLine.setAttribute("d", m && m !== state.sel ? munPath.get(m.psgc)?.getAttribute("d") ?? "" : ""); },
     hoverBgy() {},

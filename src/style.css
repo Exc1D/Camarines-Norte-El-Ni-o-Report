@@ -741,7 +741,7 @@ body.no-map .mapctl, body.no-map .mapscale { display: none; }
 .bcard__x:hover { border-color: var(--ink); color: var(--ink); }
 .bcard__h { margin: 4px 0 6px; font-family: var(--serif); font-weight: 560; font-variation-settings: "opsz" 72; font-size: 30px; line-height: 1; letter-spacing: -0.02em; }
 .bcard__h:focus { outline: none; }
-.bcard__fs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 1px; margin-top: 10px; background: var(--rule); border: 1px solid var(--rule); }
+.bcard__fs { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 1px; margin-top: 10px; background: var(--rule); border: 1px solid var(--rule); }
 .bcard__f { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 8px 10px 9px; background: #fffaf0; }
 .bcard__f.is-on { box-shadow: inset 3px 0 0 var(--sun); }
 .bcard__f b { font-family: var(--sans); font-stretch: 70%; font-weight: 700; font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; }
