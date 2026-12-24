@@ -54,16 +54,31 @@ or `Space` skips it.
   opens on it, and it is key `1`. Then farmers & fisherfolk, individuals, families, illness cases (every cause the sheet lists),
   crop value lost, farmland affected, request lines (a count of lines in the sheet, not a measure of need). Use keys `1`–`8` or the index on the left,
   which shows each province-wide figure and how many of the 12 LGUs reported it.
+  All eight fit on screen. Each row carries a strip of the twelve municipalities, west to east, so
+  one place can be followed down every measure: hover it anywhere and it lights up in all of them.
+- **Ask the map**: six ready questions ("Where is water critical?") in the province dossier, each
+  answered on the map in one click.
+- **The key is a filter**: click a class, a status, *Not reported* or the flag to keep only those
+  places on the map and in the ranking. The others keep their inked footprints. `Esc` lets go.
+- **Compare** (`C`) two or three municipalities on every measure, on the map's own scale. A ratio is
+  given only when neither figure is flagged. A comparison has an address (`#/compare/labo,daet`).
+- **Request explorer**: click a theme or a dot in "What LGUs ask for" to read the lines behind it.
+- **Find my barangay**: matches the reader's position to a barangay. It is read only when asked for,
+  matched in the browser and never sent anywhere.
+- **Full map** (`F`), zoom buttons (`+`/`−`), and a help sheet (`?`) with every key.
 - **Drill down** from province → municipality → barangay. Every municipality reported in the sheet
   has a dossier: State of Calamity resolution, impact figures, crop losses, health, issues by
   sector, actions taken, needs (with costs where given) and a sortable barangay table.
-- **Play the briefing** (`P`): an 8-chapter guided tour. All of its numbers are computed from the
+- **Play the briefing** (`P`): an 8-chapter guided tour; its progress line jumps to any chapter. All of its numbers are computed from the
   data, not typed in by hand.
-- **Search** (`/` or `Ctrl/⌘ K`) any of the 12 municipalities and 280 listed barangays. It also finds
-  the sheet's own spellings ("Sta Rosa Norte", "Kanluran").
-- **Table view** (`T`) with **CSV / JSON download** of the cleaned data. The CSV keeps each
+  Section tabs stay in reach, and arrows step to the next municipality in the ranking.
+- **Search** (`/` or `Ctrl/⌘ K`) any of the 12 municipalities and 280 listed barangays, the measures,
+  the questions, the actions, and the words of the sheet itself ("pump", "dengue", "seeds"). It knows
+  the sheet's own spellings ("Sta Rosa Norte", "Kanluran") and forgives small slips ("daett").
+- **Table view** (`T`) with a name filter, bars in the sorted column, and **CSV / JSON download** of the cleaned data. The CSV keeps each
   figure's source cell and keeps municipal area affected apart from barangay partial damage.
-- **Shareable links**: the URL keeps the view, e.g. `#/jose-panganiban?m=cases&s=province`. Links
+- **Shareable links**: the URL keeps the view, e.g. `#/jose-panganiban?m=cases&s=province`
+  or `#/?m=water&k=critical` (one class of the key). Links
   to a place always carry their measure, so they show what their sender saw. An address without
   `m=` keeps the measure in force (the home page opens on water sources). Briefing chapters have
   addresses too (`#/briefing/7`) and open paused.
@@ -113,8 +128,12 @@ scripts/build_geo.mjs  boundaries → public/data/*.geojson (mapshaper), plus ma
 scripts/build_fonts.py source fonts → subset woff2 in src/fonts/ (fontTools)
 src/                 app: main.js (boot, URL state, keys), map.js (MapLibre, loaded on demand),
                      flatmap.js (SVG fallback), labels.js (label placement), layout.js (free map
-                     area), ui.js (panels, table, search), story.js (briefing), data.js (model,
-                     scales, data checks), style.css
+                     area), ui.js (panels, table), search.js (one
+                     box for places, measures and the sheet's words), compare.js (side by side),
+                     dialog.js (focus in modal sheets), story.js (briefing), data.js (model,
+                     scales, data checks), style.css (print), explore.css (everything interactive)
+tests/               labels.mjs (every place keeps its label), interactions.mjs (every control above);
+                     both run against `npm run build && npx vite preview --port 4173`
 ```
 
 ## Run it

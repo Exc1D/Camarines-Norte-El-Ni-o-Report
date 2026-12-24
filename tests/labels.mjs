@@ -2,14 +2,14 @@
 // on a small map, its numbered pin) after every way of opening a place and coming back.
 //
 //   npm run build && npx vite preview --port 4173 &
-//   node tests/labels.mjs http://localhost:4173/Camarines-Norte-El-Ni-o-Report/
+//   node tests/labels.mjs http://localhost:4173/
 //
 // Needs Playwright with Chromium (npx playwright install chromium). Exits non-zero on failure.
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 
-const BASE = (process.argv[2] || "http://localhost:4173/Camarines-Norte-El-Ni-o-Report/").replace(/\/?$/, "/");
+const BASE = (process.argv[2] || "http://localhost:4173/").replace(/\/?$/, "/");
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let failed = 0;
 
@@ -39,7 +39,8 @@ function expect(name, c, want) {
   console.log(`${ok ? "ok  " : "FAIL"} ${name}: ${c.labels} labels + ${c.pins} pins, want ${want} (${c.metric})`);
 }
 
-for (const [name, opts] of [["desktop 1440", { viewport: { width: 1440, height: 900 } }], ["phone", { ...devices["iPhone 13"] }]]) {
+// the two screens do not depend on each other, so they run side by side
+await Promise.all([["desktop 1440", { viewport: { width: 1440, height: 900 } }], ["phone", { ...devices["iPhone 13"] }]].map(async ([name, opts]) => {
   const ctx = await browser.newContext(opts);
   for (const metric of ["water", "farmers", "value"]) {
     const page = await open(ctx, metric === "water" ? "" : `#/?m=${metric}`);
@@ -59,7 +60,7 @@ for (const [name, opts] of [["desktop 1440", { viewport: { width: 1440, height: 
     await page.close();
   }
   await ctx.close();
-}
+}));
 await browser.close();
 console.log(failed ? `${failed} failure(s)` : "all label checks passed");
 process.exit(failed ? 1 : 0);

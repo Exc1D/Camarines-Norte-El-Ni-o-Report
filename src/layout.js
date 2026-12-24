@@ -5,7 +5,7 @@
 /** Rectangles of every visible UI block that sits over the map. */
 export function uiRects() {
   const out = [];
-  for (const el of document.querySelectorAll("[data-obstacle], .mapctl, .mapscale, .nomap, .peek, .away:not([hidden])")) {
+  for (const el of document.querySelectorAll("[data-obstacle], .mapctl, .mapscale, .mapzoom, .hint, .nomap, .peek, .away:not([hidden])")) {
     if (el.hidden || !el.offsetParent) continue;
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) continue;

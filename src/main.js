@@ -1,6 +1,7 @@
 import "./fonts.css";
 import "./style.css";
-import { loadAll, METRIC, METRICS, WATER, munValue, fmt, DEFAULT_METRIC } from "./data.js";
+import "./explore.css";
+import { loadAll, METRIC, METRICS, WATER, munValue, fmt, DEFAULT_METRIC, ranked, scaleFor, placesIn, placeAt } from "./data.js";
 import { createUI } from "./ui.js";
 import { createStory } from "./story.js";
 
@@ -163,13 +164,14 @@ try {
 // ------------------------------------------------------------------ app state
 // The app object is the single place state changes go through.
 const app = {
-  state: { metric: DEFAULT_METRIC, sel: null, selBgy: null, scope: "local", flat: phone() },
+  state: { metric: DEFAULT_METRIC, sel: null, selBgy: null, scope: "local", only: null, flat: phone() },
   map: null,
   ui: null,
   story: null,
   setMetric(id, { silent = false } = {}) {
     if (!METRIC[id]) return;
     app.state.metric = id;
+    app.state.only = null;
     app.map.setMetric(id);
     app.ui.setMetric(id);
     app.ui.renderPanel();
@@ -177,11 +179,68 @@ const app = {
   },
   setScope(scope, { silent = false } = {}) {
     app.state.scope = scope;
+    app.state.only = null;
     app.map.setScope(scope);
     app.ui.refreshLegend();
     if (silent) return;
     writeHash();
     app.ui.announce(scope === "province" ? "Barangays drawn on one scale for the whole province." : `Barangays drawn on ${app.state.sel?.name ?? "the municipality"}’s own scale.`);
+  },
+  // keep one class of the key on the map and set the others aside; null shows everything again
+  setOnly(key, { silent = false } = {}) {
+    app.state.only = key;
+    app.map.setOnly(key);
+    app.ui.refreshOnly();
+    if (silent) return;
+    writeHash();
+    const s = app.state, { hits, pool } = placesIn(model, s.metric, s.sel, s.scope, key);
+    app.ui.announce(key == null ? "Showing every place." : `Showing ${hits.length} of ${pool.length}: ${hits.slice(0, 12).map((p) => p.name).join(", ")}.`);
+  },
+  // a question's answer: the province, on one measure, with one class isolated
+  show({ metric, only = null }) {
+    if (app.state.sel) app.selectMun(null);
+    app.setMetric(metric);
+    if (only != null) app.setOnly(only);
+  },
+  // walk the ranking as it is drawn
+  step(d) {
+    const list = ranked(model, app.state.metric), i = app.state.sel ? list.indexOf(app.state.sel) : d > 0 ? -1 : 0;
+    app.selectMun(list[(i + d + list.length) % list.length]);
+  },
+  async share() {
+    const link = location.href;
+    // a phone has its own share sheet; everywhere else the link goes to the clipboard
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try { return await navigator.share({ title: document.title, url: link }); } catch (err) { if (err.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(link); toast("Link copied. It opens on exactly this view."); }
+    catch { toast(`This browser will not copy for you. The link: ${link}`); }
+  },
+  // The position is read once, matched to a barangay here in the browser, and never sent anywhere.
+  locate() {
+    const btn = document.getElementById("btn-locate");
+    if (!navigator.geolocation) return toast("This browser cannot give a position. Search for your barangay instead.");
+    btn.classList.add("is-busy");
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      btn.classList.remove("is-busy");
+      const ll = [coords.longitude, coords.latitude], at = placeAt(model, ll);
+      if (!at.mun) return toast("You seem to be outside Camarines Norte, so there is nothing to show for your position.");
+      app.map.setHere(ll);
+      if (at.bgy) app.selectBgy(at.bgy); else app.selectMun(at.mun);
+      toast(`You are in ${at.name ? `${at.name}, ` : ""}${at.mun.name}.${at.name && !at.bgy ? " The sheet does not list this barangay." : ""}`);
+    }, (err) => {
+      btn.classList.remove("is-busy");
+      toast(err.code === 1 ? "Your position was not shared. Search for your barangay instead." : "Your position could not be read. Search for your barangay instead.");
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  },
+  // the map alone, with its key: for reading it closely or putting it on a screen in a meeting
+  setFull(on) {
+    document.documentElement.classList.toggle("is-full", on);
+    const b = document.getElementById("btn-full");
+    b.setAttribute("aria-pressed", String(on));
+    app.ui.refreshLegend();
+    setTimeout(() => app.map.resize(), 60);
+    app.ui.announce(on ? "Full map. Press Escape to bring the panels back." : "Panels shown.");
   },
   setFlat(flat) {
     app.state.flat = flat;
@@ -194,6 +253,8 @@ const app = {
     if (app.state.sel === m && !app.state.selBgy) { if (m && fly) app.map.flyToMun(m); return; }
     app.state.sel = m;
     app.state.selBgy = null;
+    app.state.only = null;
+    if (m) dropHint();
     app.ui.hideTip();
     app.map.hoverBgy(null);
     app.map.select(m, { fly });
@@ -208,8 +269,10 @@ const app = {
   },
   selectBgy(b, { fly = true, silent = false } = {}) {
     if (!b) return;
+    dropHint();
     if (app.state.sel !== b.mun) {
       app.state.sel = b.mun;
+      app.state.only = null;
       app.map.select(b.mun, { fly: false });
       app.ui.refreshSelection();
     }
@@ -233,7 +296,7 @@ const handlers = {
     btn.setAttribute("aria-pressed", "false");
     toast(kind === "sat" ? "Satellite imagery could not load (the image server did not answer). It has been switched off." : "Relief shading could not load (the elevation server did not answer). It has been switched off.");
   },
-  hover: (hit, ev) => app.ui.showTip(hit, ev),
+  hover: (hit, ev) => { app.ui.showTip(hit, ev); app.ui.markHover(hit.mun ?? null); },
   view: () => app.ui?.drawSizeKey(),
   click: (hit) => {
     if (hit.bgy) {
@@ -271,6 +334,7 @@ function hashFor(s) {
   if (s.metric !== DEFAULT_METRIC || s.sel) q.set("m", s.metric);
   if (s.selBgy?.psgc) q.set("b", s.selBgy.psgc);
   if (s.sel && s.scope === "province") q.set("s", "province");
+  if (s.only != null) q.set("k", s.only);
   return `#/${s.sel ? s.sel.id : ""}${q.toString() ? "?" + q : ""}`;
 }
 // the tab and the history list name what is on screen
@@ -291,7 +355,7 @@ function readHash() {
   const [path, qs] = location.hash.replace(/^#\/?/, "").split("?");
   const q = new URLSearchParams(qs ?? "");
   const bgy = q.get("b") ? model.bgyByPsgc.get(+q.get("b")) ?? null : null;
-  return { mun: bgy?.mun ?? model.byId.get(decodeURIComponent(path ?? "")) ?? null, metric: METRIC[q.get("m")] ? q.get("m") : null, bgy, scope: q.get("s") === "province" ? "province" : "local" };
+  return { mun: bgy?.mun ?? model.byId.get(decodeURIComponent(path ?? "")) ?? null, metric: METRIC[q.get("m")] ? q.get("m") : null, bgy, scope: q.get("s") === "province" ? "province" : "local", only: q.get("k") };
 }
 function applyHash() {
   // only app addresses (#/…) change the view; in-page anchors such as the skip link do not
@@ -299,6 +363,9 @@ function applyHash() {
   const bm = location.hash.match(/^#\/briefing(?:\/(\d+))?\/?$/);
   if (bm) return app.story.start(Math.max(0, (+bm[1] || 1) - 1), { fromUrl: true });
   if (app.story.active) app.story.stop({ fromUrl: true });
+  const cm = location.hash.match(/^#\/compare(?:\/([a-z,-]*))?$/);
+  if (cm) return app.ui.compare.open((cm[1] ?? "").split(",").filter(Boolean), { fromUrl: true });
+  if (app.ui.compare.isOpen) app.ui.compare.closeQuietly();
   const h = readHash();
   if (h.metric && h.metric !== app.state.metric) app.setMetric(h.metric, { silent: true });
   if (h.scope !== app.state.scope && (h.mun || h.bgy)) app.setScope(h.scope, { silent: true });
@@ -307,10 +374,14 @@ function applyHash() {
     if (app.state.selBgy && h.mun === app.state.sel) { app.state.selBgy = null; app.map.selectBgy(null); app.ui.renderPanel(); app.map.flyToMun(h.mun); }
     else app.selectMun(h.mun, { silent: true });
   }
+  // an isolated class is only kept if the measure in force has it
+  const only = h.only && placesIn(model, app.state.metric, app.state.sel, app.state.scope, null).pool.length && isBucket(h.only) ? h.only : null;
+  if (only !== app.state.only) app.setOnly(only, { silent: true });
   // an address that names nothing in the sheet is rewritten to what is actually shown
   if (location.hash && location.hash !== "#/" && hashFor(app.state) !== location.hash) history.replaceState(null, "", hashFor(app.state) === "#/" ? location.pathname : hashFor(app.state));
   updateTitle();
 }
+const isBucket = (k) => (METRIC[app.state.metric].categorical ? ["critical", "below", "normal", "na"] : ["0", "1", "2", "3", "4", "zero", "na", ...(scaleFor(model, app.state.metric, app.state.sel).level === "mun" ? ["flag"] : [])]).includes(k);
 app.writeHash = () => writeHash();
 
 // a short notice for things that went wrong outside the reader's control
@@ -322,6 +393,12 @@ function toast(text) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => t.classList.remove("is-on"), 6000);
 }
+
+// One tip, once, for a reader with a mouse who has not opened anything yet.
+const hint = document.getElementById("hint");
+const seen = { get: () => { try { return localStorage.getItem("tagtuyot:hint"); } catch { return "1"; } }, set: () => { try { localStorage.setItem("tagtuyot:hint", "1"); } catch { /* private mode: the tip simply returns */ } } };
+function dropHint() { if (hint.hidden) return; hint.hidden = true; seen.set(); app.map.relabel?.(); }
+document.getElementById("hint-x").addEventListener("click", dropHint);
 
 // The skip link moves focus to the dossier's title; it must not touch the address (which holds
 // the reader's place) the way a plain in-page anchor would.
@@ -381,6 +458,11 @@ const toggle = (id, fn) => {
     fn(on);
   });
 };
+document.getElementById("btn-in").addEventListener("click", () => app.map.zoomBy(0.8));
+document.getElementById("btn-out").addEventListener("click", () => app.map.zoomBy(-0.8));
+document.getElementById("btn-locate").addEventListener("click", () => app.locate());
+document.getElementById("btn-full").addEventListener("click", () => app.setFull(!document.documentElement.classList.contains("is-full")));
+if (webgl && !mapFailed && !app.state.sel && !app.story.active && !seen.get() && matchMedia("(hover: hover) and (min-width: 1181px)").matches) hint.hidden = false;
 toggle("btn-terrain", (on) => app.map.setRelief(on));
 toggle("btn-sat", (on) => app.map.setSat(on));
 document.getElementById("btn-reset").addEventListener("click", () => (app.state.sel ? app.selectMun(null) : app.map.flyOverview()));
@@ -398,7 +480,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   // open dialogs own the keyboard (they handle Tab and Escape themselves)
-  if (app.ui.paletteOpen || app.ui.tableOpen) return;
+  if (app.ui.dialogOpen) return;
   if (e.target.closest("input, textarea, select")) return;
   if (e.metaKey || e.ctrlKey || e.altKey) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); app.ui.openPalette(); }
@@ -408,8 +490,10 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (app.ui.drawerOpen) return app.ui.closeDrawer();
     if (app.story.active) return app.story.stop();
+    if (app.state.only != null) return app.setOnly(null);
     if (app.state.selBgy) return app.clearBgy();
     if (app.state.sel) return app.selectMun(null);
+    if (document.documentElement.classList.contains("is-full")) return app.setFull(false);
     return app.map.flyOverview();
   }
   if (app.story.active) {
@@ -423,12 +507,12 @@ addEventListener("keydown", (e) => {
   if (mt) return app.setMetric(mt.id);
   if (e.key.toLowerCase() === "p") return app.story.start();
   if (e.key.toLowerCase() === "t") return app.ui.openTable();
+  if (e.key.toLowerCase() === "c") return app.ui.compare.open();
+  if (e.key.toLowerCase() === "f") return document.getElementById("btn-full").click();
+  if (e.key === "?") return app.ui.openHelp();
+  if ((e.key === "+" || e.key === "=" || e.key === "-") && !e.target.closest(".maplibregl-canvas")) return app.map.zoomBy(e.key === "-" ? -0.8 : 0.8);
   if (!onControl && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-    // the arrows walk the ranking as it is drawn: largest first, blanks last
-    const list = model.muns.map((m) => [m, munValue(m, app.state.metric)]).sort((a, z) => (z[1] ?? -1) - (a[1] ?? -1) || a[0].name.localeCompare(z[0].name)).map(([m]) => m);
-    const i = app.state.sel ? list.indexOf(app.state.sel) : -1;
-    const n = (i + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
-    app.selectMun(list[n]);
+    app.step(e.key === "ArrowRight" ? 1 : -1);
   }
 });
 

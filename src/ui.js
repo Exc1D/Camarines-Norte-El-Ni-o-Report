@@ -1,4 +1,7 @@
-import { METRICS, METRIC, WATER, RAMP, fmt, esc, waterPill, munValue, bgyValue, hasBgyData, scaleFor, flagsFor, sic, tidyNum, abbrev } from "./data.js";
+import { METRICS, METRIC, WATER, RAMP, fmt, esc, waterPill, munValue, bgyValue, hasBgyData, scaleFor, flagsFor, sic, tidyNum, abbrev, ranked, inBucket, placesIn } from "./data.js";
+import { createDialog, trap, giveBack } from "./dialog.js";
+import { createCompare } from "./compare.js";
+import { createSearch } from "./search.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -40,6 +43,27 @@ export function createUI(model, app) {
   let liveT;
   const announce = (text) => { clearTimeout(liveT); liveT = setTimeout(() => (live.textContent = text), 150); };
 
+  // ---------------------------------------------------------------- questions: one click, one answer on the map
+  // The atlas's own shortcuts. Each sets the measure and isolates or opens what answers it, so a
+  // first-time reader never has to work out which control to use.
+  const QUESTIONS = [
+    { text: "Where is water critical?", go: () => app.show({ metric: "water", only: "critical" }) },
+    { text: "Who reports the most farmers affected?", go: () => { app.show({ metric: "farmers" }); app.selectMun(ranked(model, "farmers")[0]); } },
+    { text: "Who asked for help with water?", go: () => { if (app.state.sel) app.selectMun(null); req.theme = "water"; renderPanel(); goSection("Requests"); } },
+    { text: "Where is dengue reported?", go: () => { app.show({ metric: "cases" }); goSection("Health"); } },
+    { text: "Which farmer counts look wrong?", go: () => app.show({ metric: "farmers", only: "flag" }) },
+    { text: "Who gave no water status?", go: () => app.show({ metric: "water", only: "na" }) },
+  ];
+  const ACTIONS = [
+    { name: "Find my barangay", words: "near me location position gps here", go: () => app.locate() },
+    { name: "Compare municipalities", key: "C", words: "side by side versus", go: () => compare.open() },
+    { name: "Open the table", key: "T", words: "ledger spreadsheet data", go: () => openTable() },
+    { name: "Play the briefing", key: "P", words: "story tour", go: () => app.story.start() },
+    { name: "Copy a link to this view", words: "share url", go: () => app.share() },
+    { name: "Download the data as CSV", words: "export excel spreadsheet", go: () => $("#dl-csv").click() },
+    { name: "How to use this atlas", key: "?", words: "help keyboard shortcuts keys", go: () => openHelp() },
+  ];
+
   // ---------------------------------------------------------------- index: headline figures that switch the map
   const IX = {
     farmers: { v: fmt.int(totals.farmers) },
@@ -65,11 +89,23 @@ export function createUI(model, app) {
     const fmtT = METRIC[id].fmtShort ?? fmt.int;
     return `${esc(who)} · <span class="nw">${f} flagged${IXFLAG}</span> <span class="ix__clean">${esc(id === "value" ? fmtT(totals.clean[id]) : fmt.int(totals.clean[id]))} without the flagged</span>`;
   };
+  // Each row carries the measure's shape: the twelve municipalities as bars, always west to east,
+  // so one place sits in the same slot in every row and can be followed down the list.
+  const lon = new Map(model.munPts.features.map((f) => [f.properties.psgc, f.geometry.coordinates[0]]));
+  const westEast = [...muns].sort((a, b) => lon.get(a.psgc) - lon.get(b.psgc));
+  const strip = (mt) => {
+    const max = Math.max(...muns.map((m) => munValue(m, mt.id) ?? 0)) || 1;
+    return `<span class="strip" aria-hidden="true">${westEast.map((m) => {
+      const v = munValue(m, mt.id);
+      const h = v == null ? 0 : mt.categorical ? 100 : Math.max(8, (v / max) * 100);
+      return `<i data-mun="${m.psgc}" class="${v == null ? "is-na" : ""}" style="${v == null ? "" : `height:${h.toFixed(0)}%;`}${mt.categorical && v != null ? `background:${WATER[m.waterKey].color}` : ""}"></i>`;
+    }).join("")}</span>`;
+  };
   const rail = $("#rail");
   rail.innerHTML = METRICS.map((m) => {
     const k = IX[m.id];
     return `<button type="button" class="ix" data-metric="${m.id}" aria-pressed="false" aria-keyshortcuts="${m.key}">
-      <span class="ix__n" aria-hidden="true">${m.key}</span><span class="ix__l">${esc(m.label)}</span>
+      <span class="ix__n" aria-hidden="true">${m.key}</span><span class="ix__l">${esc(m.label)}</span>${strip(m)}
       <span class="ix__v">${k.v}${k.small ? `<small>${esc(k.small)}</small>` : ""}</span>
       <span class="ix__u">${unit(m.id)}</span></button>`;
   }).join("");
@@ -148,16 +184,32 @@ export function createUI(model, app) {
     const sel = app.state.sel;
     const sc = scaleFor(model, metric, sel, app.state.scope);
     const flat = app.state.flat;
-    const naRow = `<div class="legend__row"><span class="legend__sw legend__hatch"></span>Not reported (blank in the sheet)</div>`;
+    // every row of the key is a filter: it keeps the places in its class and sets the rest aside
+    const only = app.state.only;
+    const all = compact ? null : placesIn(model, metric, sel, app.state.scope, null);
+    const count = (k) => all.pool.filter((p) => inBucket(k, sc, metric, p)).length;
+    const places = (n) => `${n} ${all.sc.level === "bgy" ? `barangay${n === 1 ? "" : "s"}` : `municipalit${n === 1 ? "y" : "ies"}`}`;
+    const pick = (k, cls, inner) => compact ? `<div class="${cls}">${inner}</div>`
+      : `<button type="button" class="${cls}${only != null && only !== k ? " is-out" : ""}" data-only="${k}" aria-pressed="${only === k}" title="${only === k ? "Show all again" : `Show only these: ${places(count(k))}`}">${inner}<span class="legend__n">${count(k)}</span></button>`;
+    const naRow = pick("na", "legend__row", `<span class="legend__sw legend__hatch"></span><span>Not reported</span>`);
+    let onlyBox = "";
+    if (only != null && !compact) {
+      const { hits, pool } = placesIn(model, metric, sel, app.state.scope, only);
+      const names = hits.map((p) => (p.metrics ? `<button type="button" data-id="${p.id}">${esc(p.name)}</button>` : p.psgc ? `<button type="button" data-bgy="${p.psgc}">${esc(p.name)}</button>` : esc(p.name)));
+      const shown = names.length > 8 ? names.slice(0, 7) : names;
+      onlyBox = `<div class="legend__only"><p><b>${hits.length} of ${pool.length}</b> ${hits.length ? `${shown.join(", ")}${names.length > shown.length ? ` and ${names.length - shown.length} more` : ""}` : "None in this class."}</p><button type="button" class="legend__all" data-only="">Show all</button></div>`;
+    }
+    const more = compact ? "" : `<button type="button" class="legend__more" data-more aria-expanded="${keyOpen}">How to read this</button>`;
     if (mt.categorical) {
       const level = sc.level === "bgy" ? `${esc(sel.name)}’s barangays` : "each municipality";
       return `<div class="legend__title">${esc(mt.short)}</div>
-        <div class="legend__cats">${["critical", "below", "normal"].map((k) => `<div class="legend__row"><span class="legend__sw" style="background:${WATER[k].color}"></span>${waterPill(k)}</div>`).join("")}${naRow}</div>
-        ${compact ? "" : `<p class="legend__note">The fill shows the status reported for ${level}: a status, not a count, so it is the one measure drawn as an area.</p>`}`;
+        <div class="legend__cats">${["critical", "below", "normal"].map((k) => pick(k, "legend__row", `<span class="legend__sw" style="background:${WATER[k].color}"></span>${waterPill(k)}`)).join("")}${naRow}</div>
+        ${onlyBox || more}
+        ${compact || onlyBox ? "" : `<p class="legend__note">The fill shows the status reported for ${level}: a status, not a count, so it is the one measure drawn as an area.</p>`}`;
     }
     const cls = sc.cls;
     const fmtB = (v) => (mt.fmtShort ? mt.fmtShort(v) : fmt.int(v));
-    const steps = RAMP.map((c, i) => `<div class="legend__step"><i style="background:${c}"></i><span>${i === 0 ? "to " : ""}${esc(fmtB(cls.breaks[i]))}</span></div>`).join("");
+    const steps = RAMP.map((c, i) => pick(String(i), "legend__step", `<i style="background:${c}"></i><span>${i === 0 ? "to " : ""}${esc(fmtB(cls.breaks[i]))}</span>`)).join("");
     const pool = sc.level === "bgy" ? sel.barangays.map((b) => bgyValue(b, metric)) : muns.map((m) => munValue(m, metric));
     const hasNa = pool.some((v) => v == null);
     const hasZero = pool.some((v) => v === 0);
@@ -172,18 +224,25 @@ export function createUI(model, app) {
       ? `Barangays of ${esc(sel.name)}, on ${app.state.scope === "province" ? "one scale shared by every barangay in the province" : "this municipality’s own scale"}.`
       : sel ? `${esc(sel.name)} reports no barangay breakdown for this measure.` : mt.bgy ? "Open a municipality to see its barangays." : "Reported at municipal level only.";
     return `<div class="legend__title">${esc(mt.short)}</div>
-      <div class="legend__steps" aria-label="Five equal steps">${steps}</div>
+      <div class="legend__steps" role="group" aria-label="Five equal steps">${steps}</div>
       <div class="legend__extra">
-      ${hasZero ? `<div class="legend__row"><span class="legend__sw legend__zero"></span>Reported as zero</div>` : ""}
+      ${hasZero ? pick("zero", "legend__row", `<span class="legend__sw legend__zero"></span><span>Reported as zero</span>`) : ""}
       ${hasNa ? naRow : ""}
-      ${hasFlags ? `<div class="legend__row"><span class="legend__sw legend__flag">${FLAG}</span>Looks like a typing artefact</div>` : ""}
+      ${hasFlags ? pick("flag", "legend__row", `<span class="legend__sw legend__flag">${FLAG}</span><span>Looks like a typing artefact</span>`) : ""}
       </div>
-      ${compact ? "" : `<div class="legend__size" aria-hidden="true"></div>`}
+      ${onlyBox || more}
+      ${compact || onlyBox ? "" : `<div class="legend__size" aria-hidden="true"></div>`}
       ${scope}
-      ${compact ? "" : `<p class="legend__note">${enc} ${where}</p>`}`;
+      ${compact || onlyBox ? "" : `<p class="legend__note">${enc} ${where}</p>`}`;
   }
+  let keyOpen = false; // on short screens the size key and the note wait behind a button
   function renderLegend(metric) {
-    $("#legend").innerHTML = legendHTML(metric);
+    const box = $("#legend"), f = box.contains(document.activeElement) ? document.activeElement : null;
+    const back = f && (f.dataset.only != null ? `[data-only="${f.dataset.only || app.state.only || ""}"]` : f.dataset.scope ? `[data-scope="${f.dataset.scope}"]` : f.dataset.more != null ? "[data-more]" : null);
+    box.classList.toggle("is-open", keyOpen);
+    box.classList.toggle("is-bgy", scaleFor(model, metric, app.state.sel).level === "bgy");
+    box.innerHTML = legendHTML(metric);
+    if (f) (box.querySelector(back ?? "x-none") ?? box.querySelector("[data-only]"))?.focus();
     const sl = $("#story-legend");
     if (sl) sl.innerHTML = legendHTML(metric, { compact: true });
     fitTicks();
@@ -251,8 +310,29 @@ export function createUI(model, app) {
   }
   $("#legend").addEventListener("click", (e) => {
     const b = e.target.closest("[data-scope]");
-    if (b) app.setScope(b.dataset.scope);
+    if (b) return app.setScope(b.dataset.scope);
+    const o = e.target.closest("[data-only]");
+    if (o) return app.setOnly(o.dataset.only && o.dataset.only !== app.state.only ? o.dataset.only : null);
+    if (e.target.closest("[data-more]")) { keyOpen = !keyOpen; renderLegend(app.state.metric); return railFit(); }
+    const p = e.target.closest("[data-id], [data-bgy]");
+    if (p) p.dataset.id ? app.selectMun(model.byId.get(p.dataset.id)) : app.selectBgy(model.bgyByPsgc.get(+p.dataset.bgy));
   });
+  // a place named anywhere on the page lights up on the map, in the ranking and in every strip
+  function markHover(psgc) {
+    if (markHover.on === psgc) return;
+    markHover.on = psgc;
+    document.querySelectorAll(".is-hov").forEach((e) => e.classList.remove("is-hov"));
+    if (psgc) document.querySelectorAll(`[data-mun="${psgc}"]`).forEach((e) => e.classList.add("is-hov"));
+  }
+  function linkHover(root) {
+    root.addEventListener("mouseover", (e) => {
+      const m = model.byId.get(e.target.closest("[data-id]")?.dataset.id);
+      app.map.hoverMun(m?.psgc ?? null);
+      markHover(m?.psgc ?? null);
+    });
+    root.addEventListener("mouseleave", () => { app.map.hoverMun(null); markHover(null); });
+  }
+  linkHover($("#legend"));
 
   // ---------------------------------------------------------------- ranking strip
   function rankRows(metric) {
@@ -269,7 +349,10 @@ export function createUI(model, app) {
     const rows = rankRows(metric);
     const sc = scaleFor(model, metric, null);
     const max = mt.categorical ? 3 : sc.max || 1;
-    const sel = app.state.sel;
+    const sel = app.state.sel, only = app.state.only;
+    // where every bar stood, so it can travel to its new place instead of being swapped
+    const was = reduceMotion ? null : new Map([...el.querySelectorAll(".rb")].map((b) => [b.dataset.id, { x: b.offsetLeft, h: b.querySelector(".rb__col").offsetHeight }]));
+    const focused = el.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     el.classList.toggle("has-sel", !!sel);
     const reported = rows.filter((r) => r.v != null).length;
     el.innerHTML = `<div class="rank__head"><h2>Ranked · <b>${esc(mt.short)}</b></h2><span>${reported} of ${N} municipalities report this</span></div>
@@ -290,13 +373,26 @@ export function createUI(model, app) {
           // the button is named by what it shows (value, then place), so a voice command that
           // reads the screen matches it; a shortened name on screen is spelled out for readers
           const short = abbrev(m.name);
-          return `<button type="button" class="rb${sel === m ? " is-sel" : ""}${firstNa ? " rb--gap" : ""}" data-id="${m.id}" aria-pressed="${sel === m}">
+          const out = sc.level === "mun" && !(sel && scaleFor(model, metric, sel).level === "bgy") && !inBucket(only, sc, metric, m);
+          return `<button type="button" class="rb${sel === m ? " is-sel" : ""}${firstNa ? " rb--gap" : ""}${out ? " is-out" : ""}" data-id="${m.id}" data-mun="${m.psgc}" aria-pressed="${sel === m}">
             <span class="rb__track"><span class="rb__col${v == null ? " is-na" : ""}${v === 0 ? " is-zero" : ""}" style="height:${h}%;${color ? `background:${color}` : ""}" aria-hidden="true"></span>
             <span class="rb__val${v == null ? " is-na" : ""}${valCls}" style="bottom:${h}%">${v == null ? "not reported" : esc(label)}${flags.length ? `${FLAG}<span class="sr-only"> (flagged: ${esc(flags[0])})</span>` : ""}</span></span>
             <span class="rb__lbl"><span class="rb__full">${esc(m.name)}</span>${short !== m.name ? `<span class="rb__short" aria-hidden="true">${esc(short)}</span><span class="rb__sr sr-only">${esc(m.name)}</span>` : ""}</span></button>`;
         })
         .join("")}</div>`;
     fitRank();
+    if (focused) el.querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
+    if (!was?.size) return;
+    const slide = { duration: 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+    for (const b of el.querySelectorAll(".rb")) {
+      const w = was.get(b.dataset.id), col = b.querySelector(".rb__col"), h = col.offsetHeight;
+      if (!w) continue;
+      if (Math.abs(w.x - b.offsetLeft) > 1) b.animate([{ transform: `translateX(${w.x - b.offsetLeft}px)` }, { transform: "none" }], slide);
+      if (Math.abs(w.h - h) > 1) {
+        col.animate([{ height: `${w.h}px` }, { height: `${h}px` }], slide);
+        b.querySelector(".rb__val").animate([{ bottom: `${w.h}px` }, { bottom: `${h}px` }], slide);
+      }
+    }
   }
   // a name that does not fit its column switches to the map's abbreviation (S.L. Ruiz), never
   // to a cut-off "San Lorenzo …"
@@ -313,9 +409,10 @@ export function createUI(model, app) {
   });
   $("#rank").addEventListener("mouseover", (e) => {
     const b = e.target.closest(".rb");
-    app.map.hoverMun(b ? model.byId.get(b.dataset.id).psgc : null);
+    if (b) showTip({ mun: model.byId.get(b.dataset.id).psgc }, e); else tip.classList.remove("is-on");
   });
-  $("#rank").addEventListener("mouseleave", () => app.map.hoverMun(null));
+  $("#rank").addEventListener("mouseleave", () => tip.classList.remove("is-on"));
+  linkHover($("#rank"));
 
   // ---------------------------------------------------------------- panel (dossier)
   const panel = $("#panel");
@@ -361,7 +458,7 @@ export function createUI(model, app) {
     return `<ol class="rl">${rankRows(metric).map(({ m, v }) => {
       const w = v == null ? 0 : mt.categorical ? (v / 3) * 100 : (v / (sc.max || 1)) * 100;
       const color = mt.categorical ? WATER[m.waterKey].color : v ? sc.cls.color(v) : "transparent";
-      return `<li><button type="button" class="rl__b" data-id="${m.id}"><span class="rl__n">${esc(m.name)}</span><span class="rl__v${v == null ? " is-na" : ""}">${esc(valueLabel(mt, m, v))}${flagsFor(m, metric).length ? FLAG : ""}</span><span class="rl__t" aria-hidden="true"><i style="width:${w}%;background:${color}"></i></span></button></li>`;
+      return `<li><button type="button" class="rl__b${inBucket(app.state.only, sc, metric, m) ? "" : " is-out"}" data-id="${m.id}"><span class="rl__n">${esc(m.name)}</span><span class="rl__v${v == null ? " is-na" : ""}">${esc(valueLabel(mt, m, v))}${flagsFor(m, metric).length ? FLAG : ""}</span><span class="rl__t" aria-hidden="true"><i style="width:${w}%;background:${color}"></i></span></button></li>`;
     }).join("")}</ol>`;
   }
 
@@ -375,6 +472,21 @@ export function createUI(model, app) {
       ${data.meta.consistencyNotes.map((c) => `<li>${esc(c.municipality)}: reported ${fmt.int(c.reported)} ${esc(c.field)}, but its barangay rows add up to ${fmt.int(c.barangaySum)}.</li>`).join("")}
       <li>Boundaries: NAMRIA and PSA via OCHA COD-AB (CC BY-IGO), prepared by <a href="https://github.com/faeldon/philippines-json-maps" target="_blank" rel="noopener">philippines-json-maps</a>. Land: Natural Earth. Optional relief: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>. Optional satellite: Esri World Imagery. Type: Fraunces, Archivo, IBM Plex Mono (SIL OFL).</li>
     </ul>`;
+  }
+
+  // a municipality named in running text opens it
+  const place = (m) => `<button type="button" class="pl" data-id="${m.id}">${esc(m.name)}</button>`;
+  // the sections of the dossier in one line, always in reach (filled in once the page is laid out)
+  const PNAV = `<nav class="pnav" id="pnav" aria-label="Sections of this dossier"></nav>`;
+  // the request explorer: which theme (and which municipality) of the dot table is open
+  const req = { theme: null, mun: null };
+  function requestLines(rows) {
+    if (!req.theme) return "";
+    const label = data.meta.themes.find((t) => t.id === req.theme).label;
+    const by = rows.filter((m) => !req.mun || m.id === req.mun).map((m) => [m, m.needs.filter((n) => n.themes.includes(req.theme))]).filter(([, l]) => l.length);
+    const n = by.reduce((s, [, l]) => s + l.length, 0);
+    return `<div class="reqs" id="reqs"><div class="reqs__h"><b>${esc(label)}</b><span>${n} line${n === 1 ? "" : "s"} from ${by.length === 1 ? esc(by[0][0].name) : `${by.length} LGUs`}</span><button type="button" data-theme="" aria-label="Close the list of requests">×</button></div>
+      ${by.map(([m, l]) => `<div class="reqs__m">${place(m)}<ul>${l.map((x) => `<li>${sic(x.item)}${x.amount ? ` <b>${fmt.pesoShort(x.amount)}</b>` : ""}${cellChip(x.src, true)}</li>`).join("")}</ul></div>`).join("")}</div>`;
   }
 
   // ----- province overview
@@ -400,35 +512,42 @@ export function createUI(model, app) {
       <p class="p-sit" aria-hidden="true">${esc(data.meta.generalSituation.replace(/^Experience/, "Experiencing"))}</p>
       <h2 class="p-title" id="panel-title" tabindex="-1">Camarines <em>Norte</em></h2>
       <div class="p-sub"><span>${esc(data.meta.region)}</span><span>as of ${esc(fmt.date(data.meta.asOf))}</span></div>
+      ${PNAV}
       <p class="p-lede">${(() => {
         // water leads: in a drought it is the first question
         const by = (k) => muns.filter((m) => m.waterKey === k);
         const crit = by("critical"), below = by("below"), normal = by("normal"), none = by("none");
-        const list = (a) => a.map((m) => esc(m.name)).join(", ").replace(/, ([^,]*)$/, " and $1");
-        return `<b>${crit.length} of ${N}</b> municipalities report <b>critical</b> water sources: ${list(crit)}. ${below.length} more are below normal${normal.length ? `, ${normal.length === 1 ? `only ${esc(normal[0].name)} reports` : `${normal.length} report`} normal` : ""}${none.length ? `, and ${none.length} gave no status` : ""}.`;
+        const list = (a) => a.map(place).join(", ").replace(/, ([^,]*)$/, " and $1");
+        return `<b>${crit.length} of ${N}</b> municipalities report <b>critical</b> water sources: ${list(crit)}. ${below.length} more are below normal${normal.length ? `, ${normal.length === 1 ? `only ${place(normal[0])} reports` : `${normal.length} report`} normal` : ""}${none.length ? `, and ${none.length} gave no status` : ""}.`;
       })()} Every municipality reports farmers and fisherfolk hit, <b>${fmt.int(totals.farmers)}</b> in all; ${valueBy.length} put a value on crop and fishery losses: <b>${fmt.pesoShort(totals.value)}</b>.</p>
+      <section class="p-sec" data-sec="Ask" aria-label="Questions">${sec("Ask the map", "one tap, one answer")}
+        <ul class="asks">${QUESTIONS.map((q, i) => `<li><button type="button" class="askb" data-q="${i}">${esc(q.text)}<span aria-hidden="true">→</span></button></li>`).join("")}</ul></section>
+
       <div class="p-sec"><div class="banner"><b>Province-wide State of Calamity.</b> ${esc(decl.value)} ${cellChip(decl.src, true)}</div></div>
 
-      <section class="p-sec only-compact" aria-label="Ranking">${sec("Ranked", esc(METRIC[metric].short))}${rankList(metric)}</section>
+      <section class="p-sec only-compact" data-sec="Ranking" aria-label="Ranking">${sec("Ranked", esc(METRIC[metric].short))}${rankList(metric)}</section>
 
-      <section class="p-sec">${sec("Water sources", `${totals.critical} critical`)}
+      <section class="p-sec" data-sec="Water">${sec("Water sources", `${totals.critical} critical`)}
         <ul class="waterboard">${water.map((m) => `<li><button type="button" class="wb" data-id="${m.id}"><span>${esc(m.name)}</span>${waterPill(m.waterKey)}</button></li>`).join("")}</ul></section>
 
-      <section class="p-sec">${sec("Health", `${fmt.int(totals.cases)} cases from ${rep.cases} LGUs`)}
+      <section class="p-sec" data-sec="Health">${sec("Health", `${fmt.int(totals.cases)} cases from ${rep.cases} LGUs`)}
         ${bars(illRows)}
         <p class="p-small">Reporting periods differ by municipality (July to early November 2026).</p></section>
 
-      <section class="p-sec">${sec("What LGUs ask for", `${totals.needsItems} lines`)}
+      <section class="p-sec" data-sec="Requests">${sec("What LGUs ask for", "select a theme or a dot")}
         <table class="matrix"><caption class="sr-only">Number of requested items per theme, by municipality</caption>
-        <thead><tr><th scope="col"><span class="sr-only">Municipality</span></th>${usedThemes.map((t) => `<th scope="col" class="rot"><span>${esc(t.label)}</span></th>`).join("")}</tr></thead>
+        <thead><tr><th scope="col"><span class="sr-only">Municipality</span></th>${usedThemes.map((t) => `<th scope="col" class="rot${req.theme === t.id ? " is-on" : ""}"><button type="button" data-theme="${t.id}" aria-pressed="${req.theme === t.id && !req.mun}"><span>${esc(t.label)}</span></button></th>`).join("")}</tr></thead>
         <tbody>${matrixRows.map((m) => `<tr><th scope="row"><button type="button" data-id="${m.id}">${esc(m.name)}</button></th>${usedThemes.map((t) => {
           const c = cnt(m, t.id);
           const s = c ? 7 + (c / maxCnt) * 13 : 0;
-          return `<td>${c ? `<span class="dot" style="width:${s}px;height:${s}px;opacity:${0.45 + (0.55 * c) / maxCnt}" aria-hidden="true"></span>` : '<span class="dot dot--0" aria-hidden="true"></span>'}<span class="sr-only">${c}</span></td>`;
+          const on = req.theme === t.id && (!req.mun || req.mun === m.id);
+          // the dots are a shortcut for the pointer; the column heading opens the same lines
+          return `<td class="${on ? "is-on" : ""}">${c ? `<button type="button" tabindex="-1" class="dotb" data-theme="${t.id}" data-req="${m.id}" aria-label="${esc(m.name)}, ${esc(t.label)}: ${c} line${c === 1 ? "" : "s"}"><span class="dot" style="width:${s}px;height:${s}px;opacity:${0.45 + (0.55 * c) / maxCnt}" aria-hidden="true"></span></button>` : '<span class="dot dot--0" aria-hidden="true"></span><span class="sr-only">0</span>'}</td>`;
         }).join("")}</tr>`).join("")}</tbody></table>
+        ${requestLines(matrixRows)}
         <p class="p-small">Dot size is the number of request lines in that theme (lines, not need: some LGUs itemise, some write one line). Only Capalonga attached costs: <b>${fmt.peso0(totals.needsAmount)}</b>.</p></section>
 
-      <section class="p-sec">${sec("About this data")}${aboutNotes()}</section>`;
+      <section class="p-sec" data-sec="About">${sec("About this data")}${aboutNotes()}</section>`;
   }
 
   // ----- municipality dossier
@@ -453,6 +572,7 @@ export function createUI(model, app) {
     const colLabel = { farmers: "Farmers", individuals: "Individuals", families: "Families", cases: "Cases", area: "Ha, partial damage", water: "Water" };
     const healthItems = m.health?.items?.filter((x) => x.cases != null) ?? [];
     const allFlags = Object.entries(m.flags);
+    const order = ranked(model, mt), nb = (d) => order[(order.indexOf(m) + d + N) % N];
 
     // where it stands, for the measure on the map (in place of a decorative folio number)
     let standing;
@@ -472,10 +592,13 @@ export function createUI(model, app) {
       <nav class="crumbs" aria-label="Breadcrumb"><button type="button" data-act="home">Camarines Norte</button><span aria-hidden="true">/</span><span aria-current="page">${esc(m.name)}</span><span class="standing">${esc(standing)}</span></nav>
       <h2 class="p-title" id="panel-title" tabindex="-1">${esc(m.name)}</h2>
       <div class="p-sub">${waterPill(m.waterKey, m.waterKey !== "none" ? `Water: ${WATER[m.waterKey].label}` : "Water: not reported")}${m.affectedBarangays ? `<span>${fmt.int(m.affectedBarangays.value)} barangays affected</span>` : ""}</div>
+      <div class="p-tools"><span class="p-tools__step"><button type="button" data-act="prev" aria-label="Previous in the ranking: ${esc(nb(-1).name)}" title="${esc(nb(-1).name)}">←</button><button type="button" data-act="next" aria-label="Next in the ranking: ${esc(nb(1).name)}" title="${esc(nb(1).name)}">→</button></span>
+        <button type="button" data-act="compare">Compare</button><button type="button" data-act="share">Copy link</button></div>
+      ${PNAV}
       <div id="bcard" class="bcard-slot"></div>
       ${decl ? `<div class="p-sec"><div class="banner"><b>State of Calamity:</b> ${esc(decl)}${cellChip(m.declaration.src, true)}</div></div>` : ""}
 
-      <section class="p-sec">${sec("Impact", "select a figure to map it")}
+      <section class="p-sec" data-sec="Impact">${sec("Impact", "select a figure to map it")}
         <div class="stats">
           ${stat("Farmers & fisherfolk", m.farmers, fmt.int, "farmers", m)}
           ${stat("Individuals", m.individuals, fmt.int, "individuals", m)}
@@ -489,22 +612,22 @@ export function createUI(model, app) {
         ${m.areaNote ? `<p class="p-small">${esc(m.areaNote.value.split("\n")[0])}${cellChip(m.areaNote.src, true)}</p>` : ""}
       </section>
 
-      ${crops ? `<section class="p-sec">${sec("Agricultural losses", "by commodity")}
+      ${crops ? `<section class="p-sec" data-sec="Losses">${sec("Agricultural losses", "by commodity")}
         ${bars(crops.map((c) => ({ l: `${c.crop}${c.area ? ` · ${tidyNum(c.area)}` : ""}${c.volume ? ` · ${tidyNum(c.volume)}` : ""}`, v: c.value, src: c.src })), fmt.pesoShort)}</section>` : ""}
 
-      ${healthItems.length ? `<section class="p-sec">${sec("Health", esc(m.health.period ?? ""))}
+      ${healthItems.length ? `<section class="p-sec" data-sec="Health">${sec("Health", esc(m.health.period ?? ""))}
         ${bars(healthItems.map((x) => ({ l: x.illness, v: x.cases, src: x.src })))}
         ${m.healthNote ? `<p class="p-small">“${esc(m.healthNote.value.replace(/\s+/g, " ").trim())}${m.healthNote.truncated ? `…”<span class="sic" title="The cell ends here in the source sheet">[text cut off in the sheet]</span>` : "”"}${cellChip(m.healthNote.src, true)}</p>` : ""}</section>` : ""}
 
-      ${issues.length ? `<section class="p-sec">${sec("Issues &amp; concerns")}<div class="issues">
+      ${issues.length ? `<section class="p-sec" data-sec="Issues">${sec("Issues &amp; concerns")}<div class="issues">
         ${issues.map(([k, iv]) => `<div class="issue"><div class="issue__k">${esc(ISSUE_LABEL[k] ?? k)}${cellChip(iv.src, true)}</div><div class="issue__t">${esc(iv.value.replace(/\s*\n\s*/g, " "))}</div></div>`).join("")}</div></section>` : ""}
 
-      ${m.actions?.filter(Boolean).length ? `<section class="p-sec">${sec("Actions taken")}<ul class="timeline">
+      ${m.actions?.filter(Boolean).length ? `<section class="p-sec" data-sec="Actions">${sec("Actions taken")}<ul class="timeline">
         ${m.actions.filter(Boolean).map((a) => `<li>${esc(a.value)}</li>`).join("")}</ul></section>` : ""}
 
-      <section class="p-sec">${sec("Requests to the region", `${m.needs?.length ?? 0} line${m.needs?.length === 1 ? "" : "s"}`)}${needsList(m.needs)}</section>
+      <section class="p-sec" data-sec="Requests">${sec("Requests to the region", `${m.needs?.length ?? 0} line${m.needs?.length === 1 ? "" : "s"}`)}${needsList(m.needs)}</section>
 
-      <section class="p-sec">${sec("Barangays", `${m.barangays.length} listed`)}
+      <section class="p-sec" data-sec="Barangays">${sec("Barangays", `${m.barangays.length} listed`)}
         ${cols.length ? `<table class="btable"><caption class="sr-only">Barangays of ${esc(m.name)}; select a name to show it on the map</caption><thead><tr>${sortTh("name", "Barangay", false)}${cols.map((c) => sortTh(c, colLabel[c], true)).join("")}</tr></thead>
         <tbody>${rows.map((b) => `<tr data-psgc="${b.psgc}" class="${app.state.selBgy === b ? "is-sel" : ""}"><th scope="row">${b.psgc ? `<button type="button" class="rowbtn" data-psgc="${b.psgc}" aria-pressed="${app.state.selBgy === b}">${esc(b.name)}</button>` : esc(b.name)}</th>${cols.map((c) => {
           const bv = bgyValue(b, c);
@@ -524,6 +647,23 @@ export function createUI(model, app) {
 
   body.addEventListener("click", (e) => {
     const t = e.target;
+    const go = t.closest("[data-go]");
+    if (go) return goSection(go.dataset.go);
+    const q = t.closest("[data-q]");
+    if (q) return QUESTIONS[+q.dataset.q].go();
+    const th0 = t.closest("[data-theme]");
+    if (th0) {
+      const { theme, req: mun = null } = th0.dataset, same = req.theme === theme && req.mun === mun;
+      req.theme = same || !theme ? null : theme;
+      req.mun = same ? null : mun;
+      renderPanel();
+      if (req.theme) { body.querySelector("#reqs").scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" }); announce($("#reqs .reqs__h").textContent.replace("×", "")); }
+      return;
+    }
+    const act = t.closest("[data-act]")?.dataset.act;
+    if (act === "prev" || act === "next") { app.step(act === "next" ? 1 : -1); return body.querySelector(`[data-act="${act}"]`)?.focus({ preventScroll: true }); }
+    if (act === "compare") return compare.open([app.state.sel.id]);
+    if (act === "share") return app.share();
     if (t.closest('[data-act="home"]')) return app.selectMun(null);
     if (t.closest('[data-act="clear-bgy"]')) { app.clearBgy(); return focusTitle(); }
     const st = t.closest("[data-metric]");
@@ -544,6 +684,42 @@ export function createUI(model, app) {
       if (b) app.selectBgy(b);
     }
   });
+  linkHover(body);
+  body.addEventListener("mouseleave", () => app.map.hoverBgy(null));
+  // where the reader is in the dossier, and the way to any other part of it
+  const sections = () => [...body.querySelectorAll("[data-sec]")].filter((s) => s.offsetParent);
+  const navH = () => $("#pnav")?.offsetHeight ?? 0;
+  function buildNav() {
+    const nav = $("#pnav");
+    nav.innerHTML = sections().map((s) => `<button type="button" data-go="${s.dataset.sec}">${s.dataset.sec}</button>`).join("");
+    spy();
+  }
+  function spy() {
+    const nav = $("#pnav"), top = body.getBoundingClientRect().top + navH() + 24, all = sections();
+    if (!nav) return;
+    const end = body.scrollTop + body.clientHeight >= body.scrollHeight - 4 && body.scrollTop > 0;
+    const cur = end ? all.at(-1) : all.filter((s) => s.getBoundingClientRect().top <= top).at(-1) ?? null;
+    for (const b of nav.children) {
+      const on = b.dataset.go === cur?.dataset.sec;
+      if (on === b.hasAttribute("aria-current")) continue;
+      if (on) { b.setAttribute("aria-current", "true"); nav.scrollTo({ left: b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2, behavior: reduceMotion ? "auto" : "smooth" }); } else b.removeAttribute("aria-current");
+    }
+  }
+  body.addEventListener("scroll", spy, { passive: true });
+  addEventListener("resize", () => requestAnimationFrame(buildNav));
+  // go to a section; with a phrase, also point out the line that holds it
+  function goSection(name, phrase) {
+    if (drawerMQ.matches && !drawerOpen()) openDrawer({ focus: false });
+    if (phoneSheet() && sheetStop < STOPS.length - 1) setSheet(STOPS.length - 1);
+    const s = sections().find((x) => x.dataset.sec === name);
+    if (!s) return;
+    const flat = (t) => String(t).replace(/\W+/g, "").toLowerCase();
+    const row = phrase ? [...s.querySelectorAll(".need, .issue, .timeline li, .bar")].find((r) => flat(r.textContent).includes(flat(phrase).slice(0, 60))) : null;
+    const to = row ?? s;
+    const y = body.scrollTop + to.getBoundingClientRect().top - body.getBoundingClientRect().top - navH() - 14;
+    body.scrollTo({ top: Math.max(0, y), behavior: reduceMotion ? "auto" : "smooth" });
+    if (row) { row.classList.add("is-found"); setTimeout(() => row.classList.remove("is-found"), 2600); }
+  }
   body.addEventListener("mouseover", (e) => {
     const tr = e.target.closest("tr[data-psgc]");
     app.map.hoverBgy(tr ? +tr.dataset.psgc || null : null);
@@ -553,7 +729,9 @@ export function createUI(model, app) {
     const m = app.state.sel;
     const scroll = body.scrollTop;
     const same = body.dataset.for === (m?.id ?? "province");
-    const focusSort = document.activeElement?.closest?.("#panel-body [data-sort]")?.dataset.sort;
+    // the page is redrawn, so focus goes back to the control that was in use
+    const f = body.contains(document.activeElement) ? document.activeElement : null;
+    const refocus = f && ["sort", "metric", "theme", "go", "act", "q", "id", "psgc"].filter((k) => f.dataset[k]).slice(0, 1).map((k) => `button[data-${k}="${f.dataset[k]}"]`)[0];
     if (m) renderMun(m); else renderProvince();
     fillBgyCard();
     body.dataset.for = m?.id ?? "province";
@@ -561,7 +739,11 @@ export function createUI(model, app) {
       body.scrollTop = scroll;
       body.querySelectorAll(":scope > *").forEach((c) => (c.style.animation = "none"));
     } else body.scrollTop = 0;
-    if (focusSort) body.querySelector(`[data-sort="${focusSort}"]`)?.focus();
+    if (refocus) body.querySelector(refocus)?.focus({ preventScroll: true });
+    buildNav();
+    const psgc = m?.psgc;
+    document.querySelectorAll(".strip .is-sel").forEach((e) => e.classList.remove("is-sel"));
+    if (psgc) document.querySelectorAll(`.strip [data-mun="${psgc}"]`).forEach((e) => e.classList.add("is-sel"));
   }
   // The barangay profile: what the sheet says about one barangay, at the top of its
   // municipality's dossier, with where it stands among its neighbours on each figure.
@@ -608,6 +790,7 @@ export function createUI(model, app) {
   // ---------------------------------------------------------------- phone sheet: drag or tap between three heights
   const grip = $("#panel-grip");
   const STOPS = [0.22, 0.36, 0.88];
+  const phoneSheet = () => getComputedStyle(grip).display !== "none";
   // the docked index's height, so map furniture (scale bar, north arrow) can sit just above it
   const ixEl = document.getElementById("index");
   new ResizeObserver(() => document.documentElement.style.setProperty("--dock", `${ixEl.offsetHeight}px`)).observe(ixEl);
@@ -694,15 +877,7 @@ export function createUI(model, app) {
 
   // ---------------------------------------------------------------- dialogs: focus kept inside, returned on close
   let lastFocus = null;
-  function trap(box, e) {
-    if (e.key !== "Tab") return;
-    const f = [...box.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent);
-    if (!f.length) return;
-    const first = f[0], last = f[f.length - 1];
-    if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
-    else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
-  }
-  const restore = () => { const el = lastFocus; lastFocus = null; if (el?.isConnected && el !== document.body) el.focus(); };
+  const restore = () => { giveBack(lastFocus); lastFocus = null; };
   // ---------------------------------------------------------------- mid-width drawer
   // Between phone and desktop the map keeps the width; the dossier slides over it on demand.
   const drawerMQ = matchMedia("(min-width: 761px) and (max-width: 1180px) and (min-height: 501px)");
@@ -742,62 +917,13 @@ export function createUI(model, app) {
   // focus goes to the dossier's title, or to the card that opens it when it is in its drawer
   const focusTitle = () => (drawerMQ.matches && !drawerOpen() ? peek.focus() : $("#panel-title")?.focus({ preventScroll: true }));
 
-  // ---------------------------------------------------------------- search palette
-  const pal = $("#palette"), pin = $("#palette-input"), plist = $("#palette-list");
-  const entries = [
-    ...muns.map((m) => ({ type: "mun", m, name: m.name, sub: "Municipality", alias: m.name.replace(/^Santa /, "Sta ").replace(/^Santo /, "Sto ") })),
-    ...muns.flatMap((m) => m.barangays.filter((b) => b.psgc).map((b) => ({ type: "bgy", b, m, name: b.name, sub: `Barangay · ${m.name}`, alias: `${b.sheetName} ${b.name.replace(/^Santa /, "Sta ").replace(/^Santo /, "Sto ")}` }))),
-  ];
-  let palIdx = 0, palRes = [];
-  const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  function palRender() {
-    const q = norm(pin.value.trim());
-    palRes = (q ? entries.filter((e) => norm(e.name).includes(q) || norm(e.sub).includes(q) || norm(e.alias ?? "").includes(q)) : entries.filter((e) => e.type === "mun"))
-      .sort((a, b) => (norm(a.name).startsWith(q) ? 0 : 1) - (norm(b.name).startsWith(q) ? 0 : 1) || (a.type === "mun" ? 0 : 1) - (b.type === "mun" ? 0 : 1))
-      .slice(0, 40);
-    palIdx = Math.min(palIdx, Math.max(0, palRes.length - 1));
-    const hl = (s) => {
-      if (!q) return esc(s);
-      const i = norm(s).indexOf(q);
-      return i < 0 ? esc(s) : esc(s.slice(0, i)) + "<mark>" + esc(s.slice(i, i + q.length)) + "</mark>" + esc(s.slice(i + q.length));
-    };
-    plist.innerHTML = palRes.length
-      ? palRes.map((e, i) => `<li role="option" id="opt-${i}" aria-selected="${i === palIdx}" data-i="${i}" class="${i === palIdx ? "is-active" : ""}"><span>${hl(e.name)}</span><small>${esc(e.sub)}</small></li>`).join("")
-      : `<li class="palette__none" role="presentation">Nothing by that name in the sheet</li>`;
-    if (palRes.length) pin.setAttribute("aria-activedescendant", `opt-${palIdx}`); else pin.removeAttribute("aria-activedescendant");
-    plist.querySelector(".is-active")?.scrollIntoView({ block: "nearest" });
-    $("#palette-count").textContent = palRes.length ? `${palRes.length} result${palRes.length === 1 ? "" : "s"}` : "No results";
-  }
-  function palGo(e) {
-    if (!e) return;
-    closePalette({ refocus: false });
-    lastFocus = null;
-    if (e.type === "mun") app.selectMun(e.m);
-    else app.selectBgy(e.b);
-    focusTitle();
-  }
-  function openPalette() {
-    lastFocus = document.activeElement;
-    pal.hidden = false;
-    pin.value = "";
-    palIdx = 0;
-    palRender();
-    pin.focus();
-  }
-  function closePalette({ refocus = true } = {}) { pal.hidden = true; pin.blur(); if (refocus) restore(); }
-  pin.addEventListener("input", () => { palIdx = 0; palRender(); });
-  pin.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { palIdx = Math.min(palRes.length - 1, palIdx + 1); palRender(); e.preventDefault(); }
-    else if (e.key === "ArrowUp") { palIdx = Math.max(0, palIdx - 1); palRender(); e.preventDefault(); }
-    else if (e.key === "Enter") palGo(palRes[palIdx]);
-  });
-  pal.addEventListener("keydown", (e) => {
-    trap(pal, e);
-    if (e.key === "Escape") { e.stopPropagation(); closePalette(); }
-  });
-  plist.addEventListener("click", (e) => { const li = e.target.closest("li[data-i]"); if (li) palGo(palRes[+li.dataset.i]); });
-  pal.addEventListener("click", (e) => { if (e.target === pal) closePalette(); });
-  $("#btn-search").addEventListener("click", openPalette);
+  // ---------------------------------------------------------------- search, help, comparison
+  const search = createSearch(model, app, { questions: QUESTIONS, actions: ACTIONS, onGo: () => focusTitle() });
+  const help = createDialog($("#help"));
+  const openHelp = () => help.show($("#help-close"));
+  $("#btn-help").addEventListener("click", openHelp);
+  const compare = createCompare(model, app, { flagMark, cellChip });
+  $("#btn-compare").addEventListener("click", () => compare.open());
 
   // ---------------------------------------------------------------- table modal + downloads
   const tm = $("#table-modal");
@@ -820,6 +946,30 @@ export function createUI(model, app) {
     ["Partial damage (ha)", "area", fmt.dec1],
   ];
   const ledger = { level: "mun", key: null, dir: -1 };
+  // in the sorted column every figure gets a bar behind it, so the ranking can be seen, not just read
+  const heat = (k, v, max) => (ledger.key === k && v ? ` style="--w:${((v / max) * 100).toFixed(1)}%" data-bar` : "");
+  const colMax = (rows, get) => Object.fromEntries((rows === "mun" ? TCOLS : BCOLS).map(([, k]) => [k, Math.max(1e-9, ...get(k).filter((v) => v != null))]));
+  const find = $("#ledger-find");
+  function filterLedger() {
+    const flat = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\bsta\b\.?/g, "santa");
+    const q = flat(find.value.trim());
+    let n = 0;
+    for (const tr of document.querySelectorAll("#table-body tbody tr")) {
+      // a name, or (in the barangay table) the municipality it belongs to
+      const ok = !q || flat(tr.cells[0].textContent).includes(q) || (ledger.level === "bgy" && flat(tr.cells[1].textContent).includes(q));
+      tr.hidden = !ok;
+      if (ok) n++;
+    }
+    // the totals are for every row, so they leave while only some are shown
+    const foot = document.querySelector("#table-body tfoot");
+    if (foot) foot.hidden = !!q;
+    let none = $("#ledger-none");
+    if (!none) { none = Object.assign(document.createElement("p"), { id: "ledger-none", className: "empty" }); none.setAttribute("role", "status"); $("#table-body").querySelector("table").after(none); }
+    none.hidden = !q;
+    none.textContent = n ? `${n} row${n === 1 ? "" : "s"} match “${find.value.trim()}”. Totals are hidden while the table is filtered.` : `No row matches “${find.value.trim()}”.`;
+  }
+  find.addEventListener("input", filterLedger);
+  find.addEventListener("keydown", (e) => { if (e.key === "Escape" && find.value) { e.stopPropagation(); find.value = ""; filterLedger(); } });
   const NA = '<span aria-hidden="true">—</span><span class="sr-only">not reported</span>';
   function ledgerSort(rows, val, name) {
     if (!ledger.key) return rows;
@@ -842,25 +992,27 @@ export function createUI(model, app) {
     document.querySelectorAll(".ledger__level button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.level === ledger.level)));
     let html;
     if (ledger.level === "mun") {
-      const rows = ledgerSort(muns, (m, k) => m.metrics[k], (m) => m.name);
+      const rows = ledgerSort(muns, (m, k) => m.metrics[k], (m) => m.name), mx = colMax("mun", (k) => muns.map((m) => m.metrics[k]));
       html = `<table class="dtable"><caption class="sr-only">Every municipality’s reported figures. Select a column heading to sort; select a name to open its dossier.</caption><thead><tr>${lth("name", "Municipality")}${lth("water", "Water sources", "txt")}${TCOLS.map((c) => lth(c[1], c[0])).join("")}<th scope="col" class="txt">State of Calamity</th></tr></thead>
-      <tbody>${rows.map((m) => `<tr><th scope="row"><button type="button" data-id="${m.id}">${esc(m.name)}</button></th><td class="txt">${waterPill(m.waterKey)}</td>${TCOLS.map(([, k, ff]) => { const v = m.metrics[k]; const f = flagsFor(m, k); return `<td class="${v == null ? "na" : ""}${f.length ? " is-flagged" : ""}">${v == null ? NA : esc(ff(v))}${flagMark(f)}</td>`; }).join("")}<td class="txt small">${esc(m.declaration?.value ?? "Covered by SP Res. 803-2026")}</td></tr>`).join("")}</tbody>
+      <tbody>${rows.map((m) => `<tr><th scope="row"><button type="button" data-id="${m.id}">${esc(m.name)}</button></th><td class="txt">${waterPill(m.waterKey)}</td>${TCOLS.map(([, k, ff]) => { const v = m.metrics[k]; const f = flagsFor(m, k); return `<td class="${v == null ? "na" : ""}${f.length ? " is-flagged" : ""}"${heat(k, v, mx[k])}>${v == null ? NA : esc(ff(v))}${flagMark(f)}</td>`; }).join("")}<td class="txt small">${esc(m.declaration?.value ?? "Covered by SP Res. 803-2026")}</td></tr>`).join("")}</tbody>
       <tfoot><tr><th scope="row">Reported total</th><td class="txt">${totals.critical} critical</td>${TCOLS.map(([, k, ff]) => `<td>${esc(ff(muns.reduce((s2, m) => s2 + (m.metrics[k] ?? 0), 0)))}<small>${rep[k]} of ${N}</small>${totals.flaggedCount[k] ? `<small class="clean">${esc(ff(totals.clean[k]))} without ${totals.flaggedCount[k]} flagged</small>` : ""}</td>`).join("")}<td></td></tr></tfoot></table>
       <p class="p-small">“—” means the sheet has no value for that field. Totals are the sum of the figures reported (the count under each says how many), not bounds, and the head-count columns overlap: do not add them together. ${FLAG} marks figures that look like typing artefacts; they are shown exactly as reported. Blanks stay at the bottom whichever way a column is sorted.</p>`;
     } else {
       const all = muns.flatMap((m) => m.barangays.map((b) => b));
-      const rows = ledgerSort(all, (b, k) => bgyValue(b, k), (b) => b.name);
+      const rows = ledgerSort(all, (b, k) => bgyValue(b, k), (b) => b.name), mx = colMax("bgy", (k) => all.map((b) => bgyValue(b, k)));
       const sums = Object.fromEntries(BCOLS.map(([, k]) => [k, all.reduce((s2, b) => s2 + (bgyValue(b, k) ?? 0), 0)]));
       const cnt = Object.fromEntries(BCOLS.map(([, k]) => [k, all.filter((b) => bgyValue(b, k) != null).length]));
       html = `<table class="dtable dtable--bgy"><caption class="sr-only">Every barangay’s reported figures. Select a column heading to sort; select a name to show it on the map.</caption><thead><tr>${lth("name", "Barangay")}<th scope="col" class="txt">Municipality</th>${lth("water", "Water sources", "txt")}${BCOLS.map((c) => lth(c[1], c[0])).join("")}</tr></thead>
-      <tbody>${rows.map((b) => `<tr><th scope="row">${b.psgc ? `<button type="button" data-bgy="${b.psgc}">${esc(b.name)}</button>` : esc(b.name)}</th><td class="txt small2">${esc(b.mun.name)}</td><td class="txt">${b.waterKey === "none" ? `<span class="na">${NA}</span>` : waterPill(b.waterKey)}</td>${BCOLS.map(([, k, ff]) => { const v = bgyValue(b, k); return `<td class="${v == null ? "na" : ""}">${v == null ? NA : esc(ff(v))}</td>`; }).join("")}</tr>`).join("")}</tbody>
+      <tbody>${rows.map((b) => `<tr><th scope="row">${b.psgc ? `<button type="button" data-bgy="${b.psgc}">${esc(b.name)}</button>` : esc(b.name)}</th><td class="txt small2">${esc(b.mun.name)}</td><td class="txt">${b.waterKey === "none" ? `<span class="na">${NA}</span>` : waterPill(b.waterKey)}</td>${BCOLS.map(([, k, ff]) => { const v = bgyValue(b, k); return `<td class="${v == null ? "na" : ""}"${heat(k, v, mx[k])}>${v == null ? NA : esc(ff(v))}</td>`; }).join("")}</tr>`).join("")}</tbody>
       <tfoot><tr><th scope="row">Sum of barangay rows</th><td></td><td></td>${BCOLS.map(([, k, ff]) => `<td>${esc(ff(sums[k]))}<small>${cnt[k]} of ${all.length} rows</small></td>`).join("")}</tr></tfoot></table>
       <p class="p-small">${all.length} barangay rows as listed in the sheet. Barangay rows do not always add up to their municipality’s figure; where they do not, the municipality carries a flag. Partial damage is the only area measure reported by barangay.</p>`;
     }
     $("#table-body").innerHTML = html;
+    filterLedger();
   }
   function openTable() {
     lastFocus = document.activeElement;
+    find.value = "";
     tm.hidden = false;
     renderLedger();
     $("#table-close").focus();
@@ -924,12 +1076,15 @@ export function createUI(model, app) {
     scrollToBgy,
     showTip,
     drawSizeKey,
-    openPalette,
-    closePalette,
+    openPalette: search.open,
+    openHelp,
+    compare,
+    markHover,
+    goSection,
+    // any dialog on screen owns the keyboard
+    get dialogOpen() { return search.isOpen || !tm.hidden || help.open || compare.isOpen; },
     announce,
     focusTitle,
-    get paletteOpen() { return !pal.hidden; },
-    get tableOpen() { return !tm.hidden; },
     get drawerOpen() { return drawerOpen(); },
     openDrawer,
     closeDrawer,
@@ -953,6 +1108,13 @@ export function createUI(model, app) {
         }
       });
       revealActive(true);
+    },
+    // one class isolated (or let go): the key, the ranking and the phone's list follow the map
+    refreshOnly() {
+      renderLegend(app.state.metric);
+      railFit();
+      renderRank(app.state.metric);
+      if (!app.state.sel) renderPanel();
     },
     refreshLegend() { renderLegend(app.state.metric); railFit(); },
     refreshSelection() {
